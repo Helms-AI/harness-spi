@@ -2,9 +2,17 @@
 
 ## 2026-12-12
 
+- Updated the core registry with typed examples for all 44 operations, including `ask`, `reply` and `outstanding`.
 - Documented [messaging contract 1.2.0](reference/contracts-and-registry.md#messaging-contract-revisions), retained immutable 1.1.0 contract and suite digests, and added generated binding drift checks.
 - Added [TypeScript session messaging](reference/typescript-sdk.md#session-messaging) with session-bound Unix routing, conservative retries, incremental reads, local notifications and an opt-in two-session exchange test.
 - Enabled warm NDJSON workers in the example structured data scanner.
+
+- Adopted the shared Helms site layout, local fonts and theme checks. Documented how to preview package updates, compare the shared design files and verify deployment of a custom site.
+
+- Updated the Harness SPI guide with isolated first-call examples, generated client tutorials, Studio instructions, security guidance, diagnostic procedures and deployment checks.
+- Indexed all standard contracts, operations, CLI signatures and MCP tools. Updated the specifications and separated the core site catalog from live registry data.
+- Added an interactive call trace, routing diagrams, examples and combined search to the shared template integration. The documentation compiler now supplies the text files served by Static Assets. Reconfiguration preserves existing custom Worker settings.
+- Checked the install commands against the marketplace layout and documented how to diagnose missing modules in a packaged copy.
 
 ## 2026-12-11
 
