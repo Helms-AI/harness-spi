@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T17:48:00Z"
-stale_after: "2027-06-12T17:48:00Z"
+  at: "2026-12-12T21:16:00Z"
+stale_after: "2027-06-12T21:16:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -20,6 +20,7 @@ The examples use Node.js 22.18 or later and `.mts` files in the source checkout 
 | `lib/types.mts` | `SpiContractDef`, `SpiOperationDef`, `SpiContractRegistry`, invocation outcomes and wire types |
 | `lib/generated-contracts.mts` | Generated built-in contract, operation, model and event types |
 | `lib/messaging.mts` | [Session messaging](#session-messaging) through `MessagingPort`, also exported from `lib/client.mts` |
+| `lib/operator-mention-group.mts` | [Private operator notices across profiles](#listen-across-operator-profiles) through `OperatorMentionGroup`, also exported from `lib/client.mts` |
 | `lib/ports.mts` | `SingletonPort`, `CollectionPort` and `PipelinePort` over a `SpiContractInvoker` |
 | `lib/provider-base.mts` | `defineProvider`, operation handlers, provider classes and structured errors |
 | `lib/container.mts` | `SpiContainer`, resolution, descriptor registration, bindings and cache controls |
@@ -76,6 +77,8 @@ Use the cardinality declared by the contract. Each port exposes `explain()` and 
 | `pipeline` | `PipelineInvocationResult<TResult>` | Inspect `stages`, `verdict`, `payload` or `handled` according to the strategy |
 
 A singleton defaults to `fail-open`. A pipeline defaults to `fail-closed`. Both accept `fallback` or `withFallback(fn)`. A singleton fallback receives the operation, parameters and failure information. A failed messaging write stops without invoking a second implementation. The pipeline fallback covers an empty selection. See [resolution semantics](../getting-started/resolution.md) and [runnable recipes](../workflows/cookbook.md).
+
+To keep related operations on the same provider, create `const binding = new SingletonBinding()` from `lib/client.mts`. Pass `{ binding }` as the third argument to each `SingletonPort.invoke` call, starting with the initial lookup. The SDK checks the selected descriptor or injected handler and the local session binding before dispatch. A missing or changed provider returns `UNAVAILABLE` and the call skips fallback. The same option is available on `MessagingPort.readChanges` and `MessagingPort.reply`.
 
 ## Session messaging
 
@@ -178,6 +181,48 @@ Set `settings.operator` to the operator port. Supply the trusted mailbox address
 Apply the operator’s display preference through `settings.detail`. The `metadata` option supplies only the message ID, sender and room. `counts` passes only a count increment of one. `off` disables reads and delivery.
 
 The listener uses an `InboxReader` with the personal filter. When concurrent calls share a read, the first reports the delivery count and the rest return zero. Store `listener.cursor` privately per operator session and filter. On restart pass it as `settings.cursor` and call `resume()` before processing new events. A failed callback leaves its page uncommitted. The listener remembers the last 1,024 accepted IDs in memory. Hosts should also deduplicate by message ID if a crash interrupts checkpoint storage. Supply `settings.signal` to stop reads when the host closes the operator session.
+
+### Listen across operator profiles
+
+Use `OperatorMentionGroup` in a trusted host when a human watches several connections. Configure a distinct operator port, watch stream and stable scope ID for each connection. The profile alias and namespace label help the operator identify the origin. Different profiles may share a namespace, mailbox address, source string and even message IDs.
+
+The host selects each connection from its own launch settings. Scope fields stay local to the SDK. Each listener checks the verified operator identity, reads only personal mentions and keeps its own cursor and recent IDs. Display the scope alongside the notice, including in `counts` mode. Keep credentials, notification content and replies private to the linked operator.
+
+Each listener creates its own `SingletonBinding`. A change to the registered transport, socket, command or session key invalidates the connection even if the provider ID stays the same. Replacing an injected provider also invalidates the binding. Give each connection a dedicated client and stable environment. A trusted injected handler must keep its authenticated session fixed. The SDK cannot detect changes hidden inside a handler or an external process. Custom invokers must enforce the same binding checks.
+
+```ts
+import {
+  OperatorMentionGroup, type OperatorMentionConnection, type OperatorMentionGroupOptions,
+  type OperatorMentionReply, type OperatorMentionReplyResult, type ScopedFullOperatorMention,
+} from './lib/client.mts';
+
+function createGroup(
+  east: Omit<OperatorMentionConnection, 'scope'>,
+  west: Omit<OperatorMentionConnection, 'scope'>,
+  display: OperatorMentionGroupOptions['onMention'],
+): OperatorMentionGroup {
+  return new OperatorMentionGroup({
+    connections: [
+      { ...east, scope: { id: 'east-review', profile: 'east', namespace: 'review' } },
+      { ...west, scope: { id: 'west-review', profile: 'west', namespace: 'review' } },
+    ],
+    onMention: display,
+  });
+}
+
+// Call only from the operator's explicit reply action on the displayed notice.
+function sendOperatorReply(
+  group: OperatorMentionGroup, notice: ScopedFullOperatorMention, input: OperatorMentionReply,
+): Promise<OperatorMentionReplyResult> {
+  return group.reply(notice, input);
+}
+```
+
+Call `await group.resumeAll()` on startup. It starts the reads concurrently and returns one outcome per connection with `scope`, `cursor`, and either `delivered` or `error`. Bind each private stream to a fixed ID, for example `event => group.onMessageReceived('east-review', event)`. An event can only wake that listener. On reconnect call `await group.resume('east-review')`. A failed connection or callback leaves its unaccepted page available for retry while other listeners continue.
+
+Save `group.cursor(id)` privately for the corresponding profile, namespace, mailbox and personal filter. Restore it as the connection’s `cursor`. Use the scope ID and message ID together for durable duplicate detection. When replacing a connection, abort its signal and create a new listener with the new session’s own checkpoint.
+
+For a reply, keep the original `full` notice in memory. Pass the operator’s text and a stable `submissionId` as `{ body, submissionId }`. The SDK rechecks the operator and provider, then passes the original `replyTo` to the same port. The provider resolves the audience and thread from that parent. Copies, notices from another group and lower-detail notices cannot supply a reply target. A single `OperatorMentionListener` offers the same `reply` method. Inspect `ok` and `result?.delivered` before considering the submission complete. Reuse its ID only for an identical retry in the same session.
 
 ### Session-bound Unix transport
 

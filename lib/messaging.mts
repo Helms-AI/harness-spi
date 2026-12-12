@@ -1,6 +1,6 @@
 // A small feature-gated consumer port for message providers. The host owns its
 // checkpoint, wake policy, and session lifecycle. Events are advisory only.
-import type { SpiContractInvoker } from './container.mts';
+import type { SingletonCallOptions, SpiContractInvoker } from './container.mts';
 import type { PublishedEventResult, SpiEventBus } from './events.mts';
 import type {
   AgentMessagingAckParams,
@@ -50,8 +50,8 @@ export class MessagingPort extends SingletonPort<AgentMessagingV1> {
     return this.invoke('ask', input);
   }
 
-  reply(input: AgentMessagingV1ReplyParams): Promise<SingletonInvocationResult<AgentMessagingV1ReplyResult>> {
-    return this.invoke('reply', input);
+  reply(input: AgentMessagingV1ReplyParams, options?: SingletonCallOptions): Promise<SingletonInvocationResult<AgentMessagingV1ReplyResult>> {
+    return this.invoke('reply', input, options);
   }
 
   outstanding(): Promise<SingletonInvocationResult<AgentMessagingV1OutstandingResult>> {
@@ -62,8 +62,8 @@ export class MessagingPort extends SingletonPort<AgentMessagingV1> {
     return this.invoke('ack', input);
   }
 
-  readChanges(input: AgentMessagingV1InboxParams = {}): Promise<SingletonInvocationResult<AgentMessagingV1InboxResult>> {
-    return this.invoke('inbox', input);
+  readChanges(input: AgentMessagingV1InboxParams = {}, options?: SingletonCallOptions): Promise<SingletonInvocationResult<AgentMessagingV1InboxResult>> {
+    return this.invoke('inbox', input, options);
   }
 
   onMessageReceived(

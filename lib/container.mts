@@ -706,7 +706,37 @@ export interface ResolveOptions {
   cardinality?: Cardinality;
 }
 
-export interface SingletonInvokeOptions<TResult = unknown> {
+/** A local guard for related invocations. Never serialize a descriptor or its
+ * credentials into the result, a wake event or a provider's wire request. */
+export class SingletonBinding {
+  #fingerprint?: string;
+  #invoke?: SelectedInjectedCandidate['invoke'];
+
+  accepts(contract: string, candidate: SelectedCandidate, env: NodeJS.ProcessEnv): boolean {
+    // Re-registration refreshes the timestamp even with identical routing.
+    const target = candidate.kind === 'registry'
+      ? [candidate.file, {
+          ...candidate.descriptor,
+          metadata: { ...candidate.descriptor.metadata, registeredAt: undefined },
+        }]
+      : [candidate.features];
+    const fingerprint = crypto.createHash('sha256').update(JSON.stringify([
+      contract, candidate.kind, candidate.id, candidate.contractVersion, target, env.HARNESS_SPI_SESSION_BINDING,
+    ])).digest('hex');
+    const invoke = candidate.kind === 'injected' ? candidate.invoke : undefined;
+    if (this.#fingerprint === undefined) {
+      this.#fingerprint = fingerprint;
+      this.#invoke = invoke;
+    }
+    return this.#fingerprint === fingerprint && this.#invoke === invoke;
+  }
+}
+
+export interface SingletonCallOptions {
+  readonly binding?: SingletonBinding;
+}
+
+export interface SingletonInvokeOptions<TResult = unknown> extends SingletonCallOptions {
   requiredFeatures?: readonly string[];
   contractRange?: string | null;
   includePrerelease?: boolean;
@@ -1216,6 +1246,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
     op: string,
     params: Record<string, unknown> = {},
     {
+      binding,
       requiredFeatures = [],
       contractRange = null,
       includePrerelease = false,
@@ -1228,6 +1259,9 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
       return { ok: false, disabled: true, provider: null, tier: plan.tier, error: { code: 'UNAVAILABLE', message: 'Contract disabled by binding' } };
     }
     const winner = plan.selected[0];
+    if (binding && (!winner || !binding.accepts(contractId, winner, this.env))) {
+      return { ok: false, provider: null, tier: plan.tier, error: { code: 'UNAVAILABLE', message: 'Selected provider changed' } };
+    }
     if (winner) {
       const res = await this.runCandidate<TResult>(contractId, winner, op, params);
       if (res.ok) {
@@ -1242,7 +1276,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
           meta: res.meta || {},
         };
       }
-      if (failMode === 'fail-closed' || !fallback || isMessagingWrite(contractId, op) || requiresMentions(contractId, params)) {
+      if (binding || failMode === 'fail-closed' || !fallback || isMessagingWrite(contractId, op) || requiresMentions(contractId, params)) {
         return { ok: false, provider: winner.id, tier: plan.tier, error: res.error };
       }
       const fb = await fallback(op, params, { reason: 'provider-error', error: res.error, failedProvider: winner.id });
