@@ -1,5 +1,11 @@
 # Documentation Log
 
+## 2026-12-12
+
+- Documented [messaging contract 1.2.0](reference/contracts-and-registry.md#messaging-contract-revisions), retained immutable 1.1.0 contract and suite digests, and added generated binding drift checks.
+- Added [TypeScript session messaging](reference/typescript-sdk.md#session-messaging) with session-bound Unix routing, conservative retries, incremental reads, local notifications and an opt-in two-session exchange test.
+- Enabled warm NDJSON workers in the example structured data scanner.
+
 ## 2026-12-11
 
 - Shipped the 10-part TypeScript framework performance, ergonomics, and polyglot codegen enhancement wave across `lib/`, `scripts/`, `catalog/`, and `test/`:

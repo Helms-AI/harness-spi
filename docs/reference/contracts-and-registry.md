@@ -5,9 +5,9 @@ description: Standard v0.1 contract catalog, Cloudflare D1/R2/Vectorize endpoint
 status: stable
 tags: [reference, contracts, http, api, cloudflare, vectorize, d1, r2]
 generated:
-  by: harness-spi/0.6.0
-  at: "2026-12-11T11:00:00Z"
-stale_after: "2027-06-11T00:00:00Z"
+  by: harness-spi/0.9.0
+  at: "2026-12-12T16:13:00Z"
+stale_after: "2027-06-12T00:00:00Z"
 ---
 
 # Contracts & HTTP Edge Registry API
@@ -20,8 +20,22 @@ stale_after: "2027-06-11T00:00:00Z"
 | `policy-guard@1` | `pipeline` (`fail-fast-deny`) | `fail-closed` | Ordered `PreToolUse` command, network, and file-write security guards |
 | `harness-catalog@1` | `collection` | `fail-open` | Declarative extension point contributing new harness definitions (`adapter` + `metadata`) |
 | `context-provider@1` | `collection` | `fail-open` | Multi-plugin token-budgeted `SessionStart` context enrichment |
-| `agent-messaging@1` | `singleton` + `ipc` + `events` | `fail-open` | Decoupled inter-agent messaging over Unix sockets, NATS, or MCP bridges (`1.1.0` adds optional `rooms`, `peers`, `ack`, `webhook-verify`) |
+| `agent-messaging@1` | `singleton` + `ipc` + `events` | `fail-open` | [Session messaging](typescript-sdk.md#session-messaging) with optional conversations, incremental inbox reads and acknowledgment dispositions in `1.2.0` |
 | `voice-profile@0.1` | `singleton` + `events` | `fail-open` | Pluggable AI communication voice, tone, pace, and writing standards (`ISO 24495-1`, `ASD-STE100`, `BLUF`, `W3C COGA`) |
+
+## Messaging contract revisions
+
+The `agent-messaging@1` channel still requires only `status` and `send`. The catalog retains immutable `1.1.0` contract and TCK bytes so existing lockfiles can verify against their original digests. Revision `1.2.0` adds these optional features.
+
+| Feature | Behavior |
+|---|---|
+| `conversations` | `ask` sends a question that needs an answer. `reply` addresses the exact `replyTo` parent. `outstanding` returns sent requests still awaiting answers. |
+| `cursor` | `inbox` accepts a session checkpoint and returns `nextCursor`, including for an empty page. |
+| `dispositions` | `ack` distinguishes terminal `handled` and `rejected` outcomes from a recoverable `deferred` message. |
+
+The optional `status.endpoint` field identifies the active mailbox while `status.identity` names the principal. Message fields include `subject`, `marker`, `refs`, `needs`, `ttlSeconds` and an absolute RFC 3339 `deadline`. A delivery result can identify individual successes and failures in `receipts` and `failures`. A delivery receipt alone never implies a response.
+
+Use a fresh `submissionId` for each distinct send. Reuse it only for an identical retry in the same session. Keep `correlationId` stable for the exchange, `conversationId` stable across the broader conversation and `replyTo` specific to the parent message ID.
 
 ## Production HTTP Endpoints (`https://harness-spi.helms.ai`)
 

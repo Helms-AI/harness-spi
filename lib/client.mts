@@ -102,6 +102,8 @@ import {
   type DescriptorValidationSubject,
 } from './validators.mts';
 
+export { MessagingPort } from './messaging.mts';
+
 export {
   // Flagship & Core Runtime
   SpiContainer,

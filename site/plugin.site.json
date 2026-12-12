@@ -33,7 +33,7 @@
     {
       "kind": "skill",
       "name": "harness-spi-author",
-      "summary": "Discover live contracts & polyglot base objects over HTTP, construct zero-coupling provider/consumer plugins, and verify with the live TCK."
+      "summary": "Discover contracts, generate typed clients and verify providers. Messaging contract 1.2.0 adds session-bound conversations, incremental inbox reads and an opt-in two-session exchange test."
     },
     {
       "kind": "skill",
