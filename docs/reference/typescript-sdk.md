@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-12T16:35:00Z"
-stale_after: "2027-06-12T16:35:00Z"
+  at: "2026-12-12T17:38:00Z"
+stale_after: "2027-06-12T17:38:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -104,30 +104,28 @@ A receiver can answer with `messages.reply({ replyTo: parentId, body: 'Use versi
 
 Feed newline-delimited CloudEvents from a trusted local provider to the receiving harness. Each event must have `specversion: "1.0"`, `contract: "agent-messaging@1"`, `type: "message.received"`, `source`, `id` and `data` containing `id`, `from` and optionally `room`. The event is a hint. The receiver always retrieves authorized message content from the active session.
 
+Use one `InboxReader` per session. The host supplies a saved cursor and a page handler. On a successful callback the reader advances to the next page. Concurrent notifications share one read. A notification during a read schedules another pass. The reader never acknowledges messages or starts a worker.
+
 ```ts
-import { createInterface } from 'node:readline';
-import { HarnessSpiClient, MessagingPort } from './lib/client.mts';
+import { HarnessSpiClient, InboxReader, MessagingPort } from './lib/client.mts';
 
 const client = new HarnessSpiClient();
-const messages = new MessagingPort(client.container);
-let cursor: string | undefined;
-const limit = 20;
-for await (const line of createInterface({ input: process.stdin })) {
-  const event: unknown = JSON.parse(line);
-  // Use only if local event subscribers should be notified.
-  messages.notify(event, client.events);
-  let page = await messages.onMessageReceived(event, { cursor, limit });
-  while (true) {
-    if (!page.ok || !page.result?.nextCursor) throw new Error('Could not read inbox');
-    for (const message of page.result.messages) console.log(message.id);
-    cursor = page.result.nextCursor;
-    if (page.result.messages.length < limit) break;
-    page = await messages.readChanges({ cursor, limit });
-  }
-}
+const session = new AbortController();
+const reader = new InboxReader(new MessagingPort(client.container), {
+  signal: session.signal,
+  limit: 20,
+  async accept({ messages, nextCursor }) {
+    for (const message of messages) console.log(message.id);
+    // Save nextCursor here after accepting every message in this page.
+  },
+});
+
+await reader.resume(); // Reconcile on startup, even without a notification.
 ```
 
-The host should handle malformed lines, persist a checkpoint per session only after processing the page, and call `readChanges` on startup and reconnect. Local subscribers can coalesce notifications. `notify` forwards only message identifiers, sender and optional room to the local event bus. Where supported, the receiving harness can refresh context with `client.collection('context-provider@1').invoke('collect', { maxTokens: 256 })`. The harness decides when to wake an agent.
+Pass each parsed hint to `reader.onMessageReceived(event)`. Handle malformed hints and read errors in the host. Call `reader.resume()` after reconnecting and periodically to recover missed notifications. Provide the last saved `cursor` when creating a replacement reader. Use a separate checkpoint per session and deduplicate by message ID if the process could exit between accepting a message and saving its cursor. A failed read or callback keeps the previous checkpoint. Abort the signal when closing the session. A callback that already started owns its completion.
+
+For single reads use `MessagingPort.onMessageReceived` directly. Its `notify` method forwards only message identifiers, sender and optional room to local subscribers. Where supported, the receiving harness can refresh context with `client.collection('context-provider@1').invoke('collect', { maxTokens: 256 })`. The harness decides when to wake an agent.
 
 ### Session-bound Unix transport
 

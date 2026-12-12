@@ -33,7 +33,7 @@
     {
       "kind": "skill",
       "name": "harness-spi-author",
-      "summary": "Build a provider or consumer and verify conformance. Messaging 1.2.0 supports session-bound conversations, incremental inbox reads and an optional two-session test."
+      "summary": "Build a provider or consumer and verify conformance. Messaging 1.2.0 supports session-bound conversations and an optional two-session test. The SDK combines concurrent inbox notifications and resumes from a saved cursor."
     },
     {
       "kind": "skill",
