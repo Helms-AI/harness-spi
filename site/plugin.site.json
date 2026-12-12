@@ -43,7 +43,7 @@
     {
       "kind": "mcp",
       "name": "harness-spi",
-      "summary": "57 model tools and 3 app-only tools for contract discovery, local resolution and verification."
+      "summary": "57 model tools and 3 app-only tools for contract discovery, local resolution and verification. The plugin bundles the startup modules for the CLI and messaging client."
     }
   ],
   "quickstart": [

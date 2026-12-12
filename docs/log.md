@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Included the catalog and server modules needed at plugin startup. The [package check](reference/site-maintenance.md#check-the-marketplace-boundary) runs the CLI and messaging client in an isolated copy.
 - Updated the core registry with typed examples for all 44 operations, including `ask`, `reply` and `outstanding`.
 - Documented [messaging contract 1.2.0](reference/contracts-and-registry.md#messaging-contract-revisions), retained immutable 1.1.0 contract and suite digests, and added generated binding drift checks.
 - Added [TypeScript session messaging](reference/typescript-sdk.md#session-messaging) with session-bound Unix routing, conservative retries, incremental reads, local notifications and an opt-in two-session exchange test.
