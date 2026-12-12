@@ -107,13 +107,7 @@ import {
 export { InboxReader, MessagingPort, type InboxPage, type InboxReaderOptions, type MessagingPortOptions } from './messaging.mts';
 export {
   OperatorMentionListener, type OperatorMentionListenerOptions, type OperatorMentionMessage, type OperatorMentionNotice,
-  type FullOperatorMention, type OperatorMentionReply, type OperatorMentionReplyResult,
 } from './operator-mentions.mts';
-export {
-  OperatorMentionGroup, type OperatorMentionGroupOptions, type OperatorMentionScope,
-  type OperatorMentionConnection, type ScopedOperatorMentionNotice, type ScopedFullOperatorMention,
-  type OperatorMentionResumeResult,
-} from './operator-mention-group.mts';
 
 export {
   // Flagship & Core Runtime

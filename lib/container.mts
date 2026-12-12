@@ -116,14 +116,24 @@ function normalizeInjectedEntry<TContract extends SpiContractDef>(
   const rawList: readonly unknown[] = Array.isArray(entry) ? entry : [entry];
   return rawList.map((raw) => {
     const item = raw as AnyInjectedProviderValue;
+    // Preserve handler identity for bound calls, including replacements on
+    // an injected instance. Dispatch the exact method selected at resolution.
+    let handler = item.invoke;
+    let invoke = handler.bind(item);
     return {
       id: item.id,
       contractVersion: item.contractVersion,
       features: item.features,
       priority: item.priority,
       stage: item.stage,
-      invoke: (op: string, params: Record<string, unknown>) =>
-        (item.invoke as (opName: string, opParams: Record<string, unknown>) => Promise<unknown> | unknown)(op, params),
+      get invoke(): DynamicInjectedProvider['invoke'] {
+        const current = item.invoke;
+        if (current !== handler) {
+          handler = current;
+          invoke = current.bind(item);
+        }
+        return invoke;
+      },
     };
   });
 }
@@ -706,13 +716,16 @@ export interface ResolveOptions {
   cardinality?: Cardinality;
 }
 
-/** A local guard for related invocations. Never serialize a descriptor or its
- * credentials into the result, a wake event or a provider's wire request. */
+const acceptsBinding = Symbol('acceptsBinding');
+
+/** Local provider continuity check. Keep credentials and routing details off the wire. */
 export class SingletonBinding {
+  #scope?: symbol;
   #fingerprint?: string;
   #invoke?: SelectedInjectedCandidate['invoke'];
 
-  accepts(contract: string, candidate: SelectedCandidate, env: NodeJS.ProcessEnv): boolean {
+  [acceptsBinding](scope: symbol, contract: string, candidate: SelectedCandidate, env: NodeJS.ProcessEnv): boolean {
+    if (this.#scope && this.#scope !== scope) return false;
     // Re-registration refreshes the timestamp even with identical routing.
     const target = candidate.kind === 'registry'
       ? [candidate.file, {
@@ -725,6 +738,7 @@ export class SingletonBinding {
     ])).digest('hex');
     const invoke = candidate.kind === 'injected' ? candidate.invoke : undefined;
     if (this.#fingerprint === undefined) {
+      this.#scope = scope;
       this.#fingerprint = fingerprint;
       this.#invoke = invoke;
     }
@@ -809,6 +823,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
   readonly config: SpiConfig;
   readonly transports: TransportRegistry;
   readonly strategies: PipelineStrategyRegistry;
+  readonly #bindingScope = Symbol('container');
   private readonly circuitBreaker: CircuitBreakerMiddleware;
   private readonly middlewares: SpiInvocationMiddleware[];
   private readonly injected = new Map<string, readonly DynamicInjectedProvider[]>();
@@ -1183,6 +1198,7 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
     candidate: SelectedCandidate,
     op: string,
     params: Record<string, unknown>,
+    binding?: SingletonBinding,
   ): Promise<ProviderInvokeOutcome<TResult>> {
     const mwCtx: InvocationMiddlewareContext = {
       contract: contractId,
@@ -1193,6 +1209,13 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
     };
 
     const coreExec = async (): Promise<ProviderInvokeOutcome<TResult>> => {
+      // Middleware can yield between selection and dispatch.
+      if (binding && this.middlewares.length && !binding[acceptsBinding](this.#bindingScope, contractId, candidate, this.env)) {
+        return {
+          ok: false, provider: candidate.id, notDispatched: true,
+          error: { code: 'UNAVAILABLE', message: 'Provider binding changed before dispatch' },
+        };
+      }
       if (candidate.kind === 'injected') {
         const error = mentionFeatureError(contractId, params, candidate);
         if (error) return { ok: false, provider: candidate.id, notDispatched: true, error };
@@ -1259,11 +1282,12 @@ export class SpiContainer<TRegistry extends ContractRegistryMap<TRegistry> = Spi
       return { ok: false, disabled: true, provider: null, tier: plan.tier, error: { code: 'UNAVAILABLE', message: 'Contract disabled by binding' } };
     }
     const winner = plan.selected[0];
-    if (binding && (!winner || !binding.accepts(contractId, winner, this.env))) {
-      return { ok: false, provider: null, tier: plan.tier, error: { code: 'UNAVAILABLE', message: 'Selected provider changed' } };
+    if (binding && (!winner || !binding[acceptsBinding](this.#bindingScope, contractId, winner, this.env))) {
+      const message = winner ? 'Selected provider changed' : 'No provider available for bound invocation';
+      return { ok: false, provider: null, tier: plan.tier, error: { code: 'UNAVAILABLE', message } };
     }
     if (winner) {
-      const res = await this.runCandidate<TResult>(contractId, winner, op, params);
+      const res = await this.runCandidate<TResult>(contractId, winner, op, params, binding);
       if (res.ok) {
         return {
           ok: true,

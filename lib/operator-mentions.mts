@@ -1,9 +1,6 @@
 // For a trusted host only. Use a private operator session and a personal watch
 // stream. No operator data goes through the agent client or shared subscribers.
-import { SingletonBinding } from './container.mts';
-import type {
-  AgentMessage, AgentMessagingV1InboxParams, AgentMessagingV1InboxResult, AgentMessagingV1ReplyResult,
-} from './generated-contracts.mts';
+import type { AgentMessage, AgentMessagingV1InboxParams, AgentMessagingV1InboxResult } from './generated-contracts.mts';
 import { supportsMentions } from './invocation-policy.mts';
 import { messageHint, validIdentifier } from './message-hints.mts';
 import { InboxReader, type MessagingPort } from './messaging.mts';
@@ -22,21 +19,6 @@ export type OperatorMentionNotice =
   | { readonly detail: 'full'; readonly message: OperatorMentionMessage; readonly replyExpected: boolean }
   | { readonly detail: 'metadata'; readonly id: string; readonly from: string; readonly room: string }
   | { readonly detail: 'counts'; readonly count: 1 };
-
-export type FullOperatorMention = Extract<OperatorMentionNotice, { detail: 'full' }>;
-
-/** The host supplies text and an idempotency key only after the operator chooses to reply. */
-export interface OperatorMentionReply {
-  readonly body: string;
-  readonly submissionId: string;
-}
-
-export type OperatorMentionReplyResult = SingletonInvocationResult<AgentMessagingV1ReplyResult>;
-
-interface ReplyOrigin {
-  readonly provider: string;
-  readonly parent: string;
-}
 
 export interface OperatorMentionListenerOptions {
   readonly operator: MessagingPort;
@@ -62,10 +44,6 @@ export class OperatorMentionListener {
   readonly #deliver: OperatorMentionListenerOptions['onMention'];
   readonly #recent = new Set<string>();
   readonly #reader: InboxReader;
-  readonly #signal?: AbortSignal;
-  readonly #binding = new SingletonBinding();
-  readonly #origins = new WeakMap<FullOperatorMention, ReplyOrigin>();
-  #pageProvider?: string;
   #unreported = 0;
 
   constructor(options: OperatorMentionListenerOptions) {
@@ -80,7 +58,6 @@ export class OperatorMentionListener {
     this.#endpoint = options.endpoint;
     this.#detail = options.detail ?? 'full';
     this.#deliver = options.onMention;
-    this.#signal = options.signal;
     this.#reader = new InboxReader({ readChanges: input => this.#readOperatorPage(input) }, {
       cursor: options.cursor,
       signal: options.signal,
@@ -116,45 +93,20 @@ export class OperatorMentionListener {
     }
   }
 
-  /** Only the original full notice can authorize the route. The provider resolves
-   * the thread and audience from its own exact parent. No event fields are used. */
-  async reply(notice: FullOperatorMention, { body, submissionId }: OperatorMentionReply): Promise<OperatorMentionReplyResult> {
-    const origin = this.#origins.get(notice);
-    if (!origin) throw new TypeError('Expected an original full notice from this operator session');
-    if (typeof body !== 'string' || !body.trim() || !validIdentifier(submissionId)) {
-      throw new TypeError('Expected reply text and a stable submission ID');
-    }
-    await this.#verifiedProvider(origin.provider);
-    this.#signal?.throwIfAborted();
-    return this.#operator.reply(
-      { replyTo: origin.parent, body, submissionId },
-      { binding: this.#binding },
-    );
-  }
-
-  async #verifiedProvider(expectedProvider?: string): Promise<string> {
-    this.#signal?.throwIfAborted();
-    const status = await this.#operator.invoke('status', {}, { binding: this.#binding });
-    if (!status.ok || !status.result?.connected || status.result.actorKind !== 'operator'
-      || status.result.endpoint !== this.#endpoint || !status.provider || !supportsMentions(status)
-      || (expectedProvider !== undefined && status.provider !== expectedProvider)
-      || !status.features?.includes('watch-events') || !status.features.includes('cursor')) {
-      throw new Error('Expected a verified operator mailbox supporting mentions, watch-events and cursor');
-    }
-    return status.provider;
-  }
-
   async #readOperatorPage(
     input: AgentMessagingV1InboxParams = {},
   ): Promise<SingletonInvocationResult<AgentMessagingV1InboxResult>> {
-    const provider = await this.#verifiedProvider(this.#pageProvider);
-    this.#signal?.throwIfAborted();
-    const outcome = await this.#operator.readChanges(input, { binding: this.#binding });
-    if (!outcome.ok || outcome.provider !== provider || !supportsMentions(outcome)
+    const status = await this.#operator.invoke('status', {});
+    if (!status.ok || !status.result?.connected || status.result.actorKind !== 'operator'
+      || status.result.endpoint !== this.#endpoint || !status.provider || !supportsMentions(status)
+      || !status.features?.includes('watch-events') || !status.features.includes('cursor')) {
+      throw new Error('Expected a verified operator mailbox supporting mentions, watch-events and cursor');
+    }
+    const outcome = await this.#operator.readChanges(input);
+    if (!outcome.ok || outcome.provider !== status.provider || !supportsMentions(outcome)
       || !outcome.result?.nextCursor) {
       throw new Error('Could not reconcile the operator mention checkpoint');
     }
-    this.#pageProvider = provider;
     return outcome;
   }
 
@@ -169,17 +121,10 @@ export class OperatorMentionListener {
     } else if (this.#detail === 'metadata') {
       await this.#deliver({ detail: 'metadata', id, from, room });
     } else {
-      if (typeof message.body !== 'string' || !this.#pageProvider) throw new Error('Missing operator message body or provider');
+      if (typeof message.body !== 'string') throw new Error('Missing operator message body');
       const replyExpected = message.needs === 'answer' && responders?.includes(this.#endpoint) === true;
       const admitted: OperatorMentionMessage = { ...message, id, from, room, to, body: message.body, mentions };
-      const notice: FullOperatorMention = { detail: 'full', message: admitted, replyExpected };
-      this.#origins.set(notice, { provider: this.#pageProvider, parent: id });
-      try {
-        await this.#deliver(notice);
-      } catch (error) {
-        this.#origins.delete(notice);
-        throw error;
-      }
+      await this.#deliver({ detail: 'full', message: admitted, replyExpected });
     }
     // The cursor handles restarts. Bound duplicate suppression for a partial page.
     this.#recent.add(id);
