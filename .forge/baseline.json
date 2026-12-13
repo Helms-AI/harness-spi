@@ -44,7 +44,7 @@
     {
       "path": "vendor.json",
       "owner": "shared",
-      "sha256": "a09e62e8a91ce5a1fe86997a2498d7dfcf71ca3f070fbf161204a522c661c3b4"
+      "sha256": "8f470ad794fc439599b07d48157f8969e8ee680ae600895839afd41abc8655fb"
     },
     {
       "path": "scripts/check-lifecycle.mts",
