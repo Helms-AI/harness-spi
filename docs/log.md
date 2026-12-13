@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Version 0.14.2 keeps a [replacement exec worker](reference/typescript-sdk.md#exec-worker-recovery) available for reuse after its predecessor closes.
+
 - Updated the [Claude Code and Codex installation instructions](reference/site-maintenance.md#check-the-marketplace-boundary) to use `Helms-AI/marketplace` and retain the `ryanhelms` catalog alias.
 
 - Added [repository lifecycle checks](reference/site-maintenance.md#repository-lifecycle-checks) for staged metadata and read-only drift reports.
