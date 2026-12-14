@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-14T08:14:00Z"
-stale_after: "2027-06-14T08:14:00Z"
+  at: "2026-12-14T08:15:00Z"
+stale_after: "2027-06-14T08:15:00Z"
 ---
 
 ## Build locally
@@ -66,7 +66,7 @@ For changes to the shared layout itself, run `npm run sync:design -- --check ../
 
 Run `npm run verify` from the root with Node 24 and Swift 6. It type-checks, builds the catalog and Studio, then runs the full root suite with coverage. To repeat the tests after building, run `npm run test:coverage`. The report at `.build/coverage/coverage-final.json` includes production files under `catalog/`, `examples/`, `lib/`, `scripts/`, `server/` and `studio/`, including files that no test loads.
 
-CI compares covered and total counts before rounding. Lines, statements, functions and branches must each exceed 95%. Run `npm --prefix site test` separately to check the website and Worker against their 96% minimum for each measure.
+Starting in Harness SPI 0.14.4, CI compares covered and total counts before rounding for the root suite. Lines, statements, functions and branches must each exceed 95%. Run `npm --prefix site test` separately to check the website and Worker against their 96% minimum for each measure.
 
 Plugin Forge records repository identity, file hashes, ownership policy and migration history in `.forge/`. Review changes to these files alongside the files they describe. Investigate unexpected drift before refreshing a baseline.
 
