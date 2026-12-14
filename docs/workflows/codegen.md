@@ -6,7 +6,7 @@ status: stable
 tags: [codegen, typescript, python, go, swift, bridge, compiler, sdk]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-14T06:30:00Z"
+  at: "2026-12-14T07:14:00Z"
 stale_after: "2027-06-14T00:00:00Z"
 ---
 
@@ -96,7 +96,7 @@ The response should echo `v1` with `ok: true`. The Bash consumer path `spi_invok
 
 ### Swift 6
 
-Compile `generated/bridge/spi_bridge.swift` with your Swift sources. For the pinned voice contract the generated type is `VoiceProfileV01Bridge`. It uses Foundation and POSIX pipes.
+Regenerate the bridge with Harness SPI 0.14.3 or later, then compile `generated/bridge/spi_bridge.swift` with your Swift sources. For the pinned voice contract the generated type is `VoiceProfileV01Bridge`. It uses Foundation and POSIX pipes.
 
 `runStdio(providerId:handler:)` reads one JSON request per nonblank line. It decodes the string `id` and top-level `op`, answers `spi.ping` itself and passes the original line to your handler for other operations. Return one JSON value as a string, or return `nil` for `UNSUPPORTED_OP`. Each response echoes the request ID. An invalid request gets `INVALID_REQUEST` with `parse-error` if no string ID could be decoded. Invalid handler JSON produces `INTERNAL`. The bridge continues with the next line.
 
