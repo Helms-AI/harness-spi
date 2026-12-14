@@ -21,9 +21,9 @@ describe('Plugin site template', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('uses the published GitHub repository and keeps the registered catalog alias', () => {
+  it('uses the published GitHub repository and uses the helms-ai catalog alias', () => {
     const marketplace = 'Helms-AI/marketplace';
-    const marketplaceAlias = 'ryanhelms';
+    const marketplaceAlias = 'helms-ai';
     for (const settings of [config, deploy]) {
       expect(settings).toMatchObject({ marketplace, marketplaceAlias });
     }
