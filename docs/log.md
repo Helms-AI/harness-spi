@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-14
+
+- Updated the [Swift 6 bridge](workflows/codegen.md#swift-6) to echo request IDs, route pings by operation, drain large CLI responses and report process and decoding failures.
+
 ## 2026-12-13
 
 - Version 0.14.2 keeps a [replacement exec worker](reference/typescript-sdk.md#exec-worker-recovery) available for reuse after its predecessor closes.
