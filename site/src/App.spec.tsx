@@ -78,7 +78,7 @@ describe('Plugin site template', () => {
     const codexTab = screen.getByRole('tab', { name: 'OpenAI Codex' });
     fireEvent.click(codexTab);
     expect(codexTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/enable harness-spi@ryanhelms in the plugins menu/i)).toBeVisible(); expect(screen.queryByText(/codex plugin marketplace add/i)).toBeNull();
+    expect(screen.getByText(/enable harness-spi@helms-ai in the plugins menu/i)).toBeVisible(); expect(screen.queryByText(/codex plugin marketplace add/i)).toBeNull();
   });
 
   it('toggles between dark and light themes on documentElement', () => {
