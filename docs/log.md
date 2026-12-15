@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-15
+
+- Exported symlink-safe `isDirectEntrypoint(moduleUrl, argv1?)` from `lib/provider-base.mts` and `lib/client.mts` (documented in [TypeScript SDK](reference/typescript-sdk.md#provider-lifecycle)), updated all 12 reference providers, registration scripts, and build scripts under `examples/`, `scripts/`, and `catalog/` to use it so symlinked checkouts execute cleanly, and enforced `INVALID_PARAMS` validation for missing `text` in the four `voice-profile@0.1` reference providers.
+
 ## 2026-12-14
 
 - Added Swift 6 MCP server codegen target (`swift`, `SwiftMcpEmitter`) targeting `Helms-AI/mcp-kit-swift` (`MCPKit`) in `lib/codegen-core/mcp-server.mts`, plus live compiled Swift binary verification against the black-box `mcp-server-runtime@1` TCK in `test/mcp-server-codegen.test.mts`.
