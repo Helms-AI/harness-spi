@@ -6,7 +6,7 @@
 
 ## 2026-12-14
 
-- Added Swift 6 MCP server codegen target (`swift`, `SwiftMcpEmitter`) targeting `Helms-AI/mcp-kit-swift` (`MCPKit`) in `lib/codegen-core/mcp-server.mts`, plus live compiled Swift binary verification against the black-box `mcp-server-runtime@1` TCK in `test/mcp-server-codegen.test.mts`.
+- Added Swift 6 MCP server codegen target (`swift`, `SwiftMcpEmitter`) targeting `MCPKit` in `lib/codegen-core/mcp-server.mts`, plus live compiled Swift binary verification against the black-box `mcp-server-runtime@1` TCK in `test/mcp-server-codegen.test.mts`.
 - Version 0.16.0 adds a Tier-B Swift 6 codegen target (`--lang swift`, `lib/codegen-core/targets/swift.mts`) emitting SwiftPM 6.0 packages with `Codable` + `Sendable` models, validators, typed client/provider bases, mocks, XCTest suites, and a zero-dependency `SpiKernel.swift` with injectable `SpiTransport` verified against `kernel-tck.json` and `verifyLanguageTarget`.
 
 - Version 0.15.1 uses the `helms-ai` marketplace name in install commands. The catalog was renamed from `ryanhelms`.
