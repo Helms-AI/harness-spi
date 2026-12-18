@@ -1,0 +1,42 @@
+name: Test SPI consumer merge gates
+on:
+  workflow_call:
+    secrets:
+      site-app-key:
+        required: true
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+jobs:
+  merge:
+    if: github.repository == 'Helms-AI/harness-spi' && github.event_name == 'workflow_dispatch' && github.event.inputs.test_auto_merge == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: [harness-spi-architect, harness-spi-registry]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: app
+        with:
+          client-id: Iv23likTK8TV55XKzwy1
+          private-key: ${{ secrets.site-app-key }}
+          owner: Helms-AI
+          repositories: ${{ matrix.consumer }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Exercise the consumer gate and verify a temporary squash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          READ_TOKEN: ${{ github.token }}
+          CONSUMER: ${{ matrix.consumer }}
+        run: bash .github/merge-probe/run.sh
