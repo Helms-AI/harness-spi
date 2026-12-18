@@ -30,6 +30,7 @@ test("rejects retargeted, stale or foreign PRs and unsafe cleanup", () => {
   for (const [name, sha] of [[branch, "wrong"], ["main", "base"], [branch, "base"]] as const) {
     const result = spawnSync("bash", ["-c", `
       source .github/merge-probe/common.sh
+      sleep() { :; }
       gh() {
         if [[ "$*" == *DELETE* ]]; then echo deleted >&2
         else echo '[{"ref":"refs/heads/${name}","object":{"sha":"base"}}]'; fi
@@ -38,4 +39,22 @@ test("rejects retargeted, stale or foreign PRs and unsafe cleanup", () => {
     `], { encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_SHA: "a".repeat(40), name, sha, repo: "repos/example" } });
     assert.equal(result.stderr.includes("deleted"), name === branch && sha === "base");
   }
+});
+
+test("cleanup retries stale reads without repeating a delete", () => {
+  const result = spawnSync("bash", ["-c", `
+    source .github/merge-probe/common.sh
+    sleep() { :; }
+    gh() {
+      if [[ "$*" == *DELETE* ]]; then echo deleted >&2; return; fi
+      read -r state
+      if [[ $state == present ]]; then
+        echo '[{"ref":"refs/heads/chore/spi-head-1-1","object":{"sha":"head"}}]'
+      else echo '[]'; fi
+    }
+    remove_ref chore/spi-head-1-1 head
+  `], { input: "present\npresent\nabsent\n", encoding: "utf8",
+    env: { PATH: process.env.PATH, GITHUB_SHA: "a".repeat(40), repo: "repos/example" } });
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, "deleted\n");
 });

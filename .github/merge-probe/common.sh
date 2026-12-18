@@ -22,8 +22,16 @@ remove_ref() {
   jq -e --arg sha "$expected" --arg name "refs/heads/$ref" '
     length == 1 and .[0].ref == $name and .[0].object.sha == $sha' <<< "$found" >/dev/null || return 1
   gh api -X DELETE "${repo:?}/git/refs/heads/$ref" || return 1
-  gh api "${repo:?}/git/matching-refs/heads/$ref" | jq -e 'length == 0' >/dev/null || return 1
-  echo "Verified removal of $ref"
+  local delay
+  for delay in 0 1 2 4 8; do
+    sleep "$delay"
+    if gh api "${repo:?}/git/matching-refs/heads/$ref" | jq -e 'length == 0' >/dev/null; then
+      echo "Verified removal of $ref"
+      return 0
+    fi
+  done
+  echo "Could not confirm removal of $ref" >&2
+  return 1
 }
 
 workflow_at() {
