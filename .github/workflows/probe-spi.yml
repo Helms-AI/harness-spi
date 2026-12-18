@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       test_auto_merge:
-        description: Test squash merges on temporary bases prepared by launch.sh
+        description: Run consumer checks and squash-merge temporary PRs in Architect and Registry, then delete both branches
         type: boolean
         default: false
       test_pr_write:
@@ -77,7 +77,7 @@ jobs:
       site-app-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
 
   auto-merge:
-    if: inputs.test_auto_merge && github.repository == 'Helms-AI/harness-spi' && (github.ref == 'refs/heads/chore/spi-auto-merge' || github.ref == 'refs/heads/main')
+    if: inputs.test_auto_merge && github.repository == 'Helms-AI/harness-spi' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       checks: read

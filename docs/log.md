@@ -1,9 +1,5 @@
 # Documentation Log
 
-## 2026-12-18
-
-- Added an opt-in [consumer auto-merge test](reference/site-maintenance.md#test-consumer-auto-merge) using temporary branches.
-
 ## 2026-12-17
 
 - Added an optional [draft PR permission check](reference/site-maintenance.md#test-spi-delivery) with automatic cleanup for Architect and Registry.

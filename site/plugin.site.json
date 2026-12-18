@@ -36,7 +36,7 @@
     {
       "kind": "deploy",
       "name": "probe-spi.yml",
-      "summary": "Test GitHub App delivery, draft access and temporary squash merges in Architect and Registry without publishing."
+      "summary": "Test GitHub App delivery and optional draft PR access in Architect and Registry without publishing."
     },
     {
       "kind": "deploy",

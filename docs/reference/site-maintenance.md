@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-18T01:00:00Z"
-stale_after: "2027-06-18T01:00:00Z"
+  at: "2026-12-17T21:58:00Z"
+stale_after: "2027-06-17T21:58:00Z"
 ---
 
 ## Build locally
@@ -146,11 +146,3 @@ Each job checks its token scope, then checks the public Actions history for a su
 Leave `test_pr_write` off for delivery alone. Enable it to test pull request access after both receipts succeed. A separate token per consumer adds Pull requests write access. The App creates a temporary branch with a marker file, opens a draft against main and edits its description. Pull request checks may run.
 
 On exit the probe closes the draft without merging, deletes the branch and checks that main stayed at its original revision. Closed drafts remain visible. If cleanup fails or the runner stops abruptly, inspect the run summary and `chore/spi-probe-<run ID>-<attempt>` before removing leftovers. The probe refuses to delete a branch whose tip has changed.
-
-## Test consumer auto-merge
-
-From the reviewed `chore/spi-auto-merge` checkout, run `bash .github/merge-probe/launch.sh` with GitHub CLI access to create branches and edit workflows in both consumers. This prepares temporary bases and dispatches `probe-spi.yml` with `test_auto_merge=true`. Leave the option off for delivery and draft tests. Selecting it without preparing the bases will fail.
-
-Only the pull request filter of each temporary site workflow changes. The App creates a marker commit and a non-draft PR against each temporary base. The probe reads the pinned consumer merge decision function, requires a blocked decision while checks are pending, then checks the base, head and review state before requesting a squash. It verifies the parent and tree, deletes both branches and compares main to its initial revision.
-
-Merged PR records remain visible. If a runner stops, inspect the run summary and compare each branch tip to the logged revisions before cleaning up. The base is `chore/spi-base-<Harness SPI SHA>` and the head is `chore/spi-head-<run ID>-<attempt>`. Review changes to consumer gate scripts before refreshing their SHA-256 pins.

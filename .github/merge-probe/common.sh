@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $GITHUB_SHA =~ ^[a-f0-9]{40}$ ]]
-target="chore/spi-base-$GITHUB_SHA"
+[[ $GITHUB_RUN_ID =~ ^[1-9][0-9]*$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]*$ ]]
+target="chore/spi-base-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+topic="chore/spi-head-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 
-adapt_filter() {
-  sed "/^  pull_request:$/ { n; s|^    branches: \\[main\\]$|    branches: [$target]|; }"
+create_ref() {
+  local ref=$1 sha=$2
+  [[ $ref == "$target" || $ref == "$topic" ]] || return 1
+  gh api "${repo:?}/git/matching-refs/heads/$ref" | jq -e 'length == 0' >/dev/null || return 1
+  gh api -X POST "$repo/git/refs" -f "ref=refs/heads/$ref" -f "sha=$sha" >/dev/null
 }
 
 verify_identity() {
@@ -16,7 +20,7 @@ verify_identity() {
 
 remove_ref() {
   local ref=$1 expected=$2 found
-  [[ $ref == "$target" || $ref =~ ^chore/spi-head-[0-9]+-[0-9]+$ ]] || return 1
+  [[ $ref == "$target" || $ref == "$topic" ]] || return 1
   found=$(gh api "${repo:?}/git/matching-refs/heads/$ref") || return 1
   [[ $(jq length <<< "$found") != 0 ]] || return 0
   jq -e --arg sha "$expected" --arg name "refs/heads/$ref" '
@@ -32,10 +36,6 @@ remove_ref() {
   done
   echo "Could not confirm removal of $ref" >&2
   return 1
-}
-
-workflow_at() {
-  gh api "${repo:?}/contents/.github/workflows/deploy-site.yml?ref=$1" -H 'Accept: application/vnd.github.raw+json'
 }
 
 commit_file() {

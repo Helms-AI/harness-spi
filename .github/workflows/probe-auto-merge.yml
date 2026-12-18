@@ -10,7 +10,7 @@ permissions:
   pull-requests: read
 jobs:
   merge:
-    if: github.repository == 'Helms-AI/harness-spi' && github.event_name == 'workflow_dispatch' && github.event.inputs.test_auto_merge == 'true'
+    if: github.repository == 'Helms-AI/harness-spi' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.event.inputs.test_auto_merge == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:

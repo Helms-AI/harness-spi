@@ -11,17 +11,12 @@ case "$CONSUMER" in
   *) exit 1 ;;
 esac
 repo="repos/Helms-AI/$CONSUMER"
-topic="chore/spi-head-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 gh api installation/repositories | jq -e --arg name "Helms-AI/$CONSUMER" '
   .total_count == 1 and .repositories[0].full_name == $name'
 tip() { gh api "$repo/git/ref/heads/$1" --jq .object.sha; }
 main=$(tip main)
-base=$(tip "$target")
-gh api "$repo/commits/$base" | jq -e --arg main "$main" '
-  [.parents[].sha] == [$main] and [.files[].filename] == [".github/workflows/deploy-site.yml"]'
-expected=$(workflow_at "$main" | adapt_filter)
-grep -Fq "branches: [$target]" <<< "$expected"
-[[ $(workflow_at "$base") == "$expected" ]]
+# Use a distinct base commit so retargeting to main cannot satisfy the revision check.
+base=$(commit_file "$main" ".github/spi-base-$GITHUB_RUN_ID.txt" "$target")
 pr="" head="" merged=""
 cleanup() {
   local failed=0
@@ -42,7 +37,9 @@ cleanup() {
   if (( failed )); then echo "::error::Inspect $target and $topic in $CONSUMER"; exit 1; fi
   echo "Cleaned up both branches. $CONSUMER main unchanged at $main" | tee -a "$GITHUB_STEP_SUMMARY"
 }
+create_ref "$target" "$base"
 trap 'cleanup' EXIT
+echo "Created $target at $base from $main"
 
 # Load only the reviewed decision function from the consumer's original revision.
 cd "$RUNNER_TEMP"
@@ -53,8 +50,9 @@ if [[ $script == updates.mts ]]; then
 else
   echo 'export { ready as decide };' >> gate.mts
 fi
-head=$(commit_file "$base" ".github/spi-merge-$GITHUB_RUN_ID.txt" "$topic")
-gh api -X POST "$repo/git/refs" -f "ref=refs/heads/$topic" -f "sha=$head" >/dev/null
+candidate=$(commit_file "$base" ".github/spi-merge-$GITHUB_RUN_ID.txt" "$topic")
+create_ref "$topic" "$candidate"
+head=$candidate
 pr=$(gh api -X POST "$repo/pulls" -f "head=$topic" -f "base=$target" \
   -f "title=ci: isolated SPI auto-merge probe $GITHUB_RUN_ID" \
   -f "body=Temporary base and head. The App merges only after consumer checks pass, then deletes both branches." |
