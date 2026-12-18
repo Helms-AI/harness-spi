@@ -2,6 +2,10 @@ name: Probe SPI delivery
 on:
   workflow_dispatch:
     inputs:
+      test_auto_merge:
+        description: Run consumer checks and squash-merge temporary PRs in Architect and Registry, then delete both branches
+        type: boolean
+        default: false
       test_pr_write:
         description: Create, edit and automatically close temporary App drafts in both consumers
         type: boolean
@@ -69,5 +73,15 @@ jobs:
     needs: delivery
     if: inputs.test_pr_write && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/probe-pr-write.yml
+    secrets:
+      site-app-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
+
+  auto-merge:
+    if: inputs.test_auto_merge && github.repository == 'Helms-AI/harness-spi' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/probe-auto-merge.yml
     secrets:
       site-app-key: ${{ secrets.HELMS_SITE_APP_PRIVATE_KEY }}
