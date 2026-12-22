@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-22
+
+- Documented the private [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi` and the check that keeps it private.
+
 ## 2026-12-17
 
 - Added an optional [draft PR permission check](reference/site-maintenance.md#test-spi-delivery) with automatic cleanup for Architect and Registry.
