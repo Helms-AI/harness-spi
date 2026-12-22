@@ -50,7 +50,7 @@ function fakeHost(created: string, versions: readonly string[] = []): Fake {
   return {
     sent,
     visibility: () => known.size === 0 ? 'missing' : created,
-    hasVersion: version => known.has(version),
+    versions: () => [...known],
     publish(directory, tag) {
       const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8')) as { readonly version: string };
       if (manifest.version === PLACEHOLDER_VERSION) assert.deepEqual(fs.readdirSync(directory), ['package.json']);
@@ -64,15 +64,21 @@ test('a release is sent only while GitHub reports the package as private', t => 
   const dir = scratch(t);
   fs.writeFileSync(path.join(dir, 'package.json'), '{"version":"1.0.0"}');
   const fresh = fakeHost('private');
-  assert.equal(publishPrivately(fresh, dir, '1.0.0'), 'published');
+  // The first run sends only the empty version, even if someone has already confirmed the page.
+  assert.equal(publishPrivately(fresh, dir, '1.0.0', true), 'awaiting-confirmation');
+  assert.equal(publishPrivately(fresh, dir, '1.0.0', false), 'awaiting-confirmation');
+  assert.deepEqual(fresh.sent, [`${PLACEHOLDER_VERSION} visibility-check`]);
+  assert.equal(publishPrivately(fresh, dir, '1.0.0', true), 'published');
+  assert.equal(publishPrivately(fresh, dir, '1.0.0', false), 'already-published');
   assert.deepEqual(fresh.sent, [`${PLACEHOLDER_VERSION} visibility-check`, '1.0.0 latest']);
-  assert.equal(publishPrivately(fresh, dir, '1.0.0'), 'already-published');
-  assert.equal(fresh.sent.length, 2);
+  // Later releases need no new confirmation.
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"version":"1.1.0"}');
+  assert.equal(publishPrivately(fresh, dir, '1.1.0', false), 'published');
 
   for (const visibility of ['public', 'internal', '', 'missing']) {
     const host = fakeHost(visibility);
-    assert.throws(() => publishPrivately(host, dir, '1.0.0'), /must be private/);
-    assert.throws(() => publishPrivately(host, dir, '1.0.0'), /must be private/);
+    assert.throws(() => publishPrivately(host, dir, '1.0.0', true), /must be private/);
+    assert.throws(() => publishPrivately(host, dir, '1.0.0', true), /must be private/);
     assert.deepEqual(host.sent, [`${PLACEHOLDER_VERSION} visibility-check`]);
   }
 });
@@ -91,14 +97,18 @@ test('the GitHub commands keep failures apart from a missing package', t => {
   assert.equal(githubHost.visibility(), 'missing');
   fake('gh', 1, 'gh: Forbidden (HTTP 403)');
   assert.throws(() => githubHost.visibility(), /403/);
-  fake('npm', 0, '1.0.0');
-  assert.equal(githubHost.hasVersion('1.0.0'), true);
+  fake('npm', 0, '["1.0.0","1.1.0"]');
+  assert.deepEqual(githubHost.versions(), ['1.0.0', '1.1.0']);
+  fake('npm', 0, '"1.0.0"');
+  assert.deepEqual(githubHost.versions(), ['1.0.0']);
+  fake('npm', 0, '{"error":true}');
+  assert.throws(() => githubHost.versions(), /published versions/);
   githubHost.publish(dir, 'latest');
   assert.match(fs.readFileSync(path.join(dir, 'args'), 'utf8'), /--access restricted --tag latest --registry https:\/\/npm\.pkg\.github\.com/);
   fake('npm', 1, 'npm error code E404');
-  assert.equal(githubHost.hasVersion('1.0.0'), false);
+  assert.deepEqual(githubHost.versions(), []);
   fake('npm', 1, 'npm error code E401');
-  assert.throws(() => githubHost.hasVersion('1.0.0'), /E401/);
+  assert.throws(() => githubHost.versions(), /E401/);
   assert.throws(() => githubHost.publish(dir, 'latest'), /could not publish/);
 });
 
@@ -106,6 +116,8 @@ test('the publish workflow runs only on main and gives the token to one step', (
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-package.yml'), 'utf8');
   assert.match(workflow, /if: github\.repository == 'Helms-AI\/harness-spi' && github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(workflow, /pull_request|secrets\./);
+  assert.match(workflow, /page_is_private:[\s\S]*?default: false/);
+  assert.match(workflow, /CONFIRMED_PRIVATE: \$\{\{ inputs\.page_is_private \}\}/);
   assert.equal(workflow.match(/github\.token/g)?.length, 2);
   assert.ok(workflow.indexOf('npm ci') < workflow.indexOf('github.token'));
   assert.equal(spawnSync(process.execPath, ['--check', path.join(ROOT, 'scripts/publish-package.mts')]).status, 0);

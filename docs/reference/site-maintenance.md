@@ -157,11 +157,11 @@ Node.js does not run TypeScript inside `node_modules`. `scripts/build-package.mt
 
 ### Why the first version is empty
 
-GitHub can never make a public package private again, and this repository is public. GitHub's documentation disagrees with itself about whether a workflow's first publish copies the repository's visibility. The workflow therefore sends an empty version, `0.0.0-visibility-check`, and asks GitHub for the package's visibility. It sends a real version only if the answer is `private`.
+GitHub can never make a public package private again, and this repository is public. GitHub's documentation disagrees with itself about whether a workflow's first publish copies the repository's visibility. The workflow therefore sends an empty version, `0.0.0-visibility-check`, and asks GitHub for the package's visibility. It then stops, so that a person can check the package page. Every real version also needs the answer `private`.
 
 If that check fails, nothing but the empty version was sent. An organization owner deletes the package, sets the organization's default package settings to private, and runs the workflow again.
 
-### After the first publish
+### After the empty version
 
 An organization owner does this once in the package's settings, because GitHub has no API for it:
 
@@ -169,5 +169,6 @@ An organization owner does this once in the package's settings, because GitHub h
 2. Under **Manage Actions access**, add each repository that installs the package and choose **Read**.
 3. Check that this repository still has **Write** there, because step 1 replaces the package's existing permissions.
 4. Check that the package page shows **Private**.
+5. Run the `publish-package` workflow by hand on `main` and select **page_is_private**. This sends the first real version. Later releases need no confirmation.
 
 A workflow in one of those repositories can then install the package with its own `GITHUB_TOKEN` and the `packages: read` permission.

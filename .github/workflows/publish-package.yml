@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: [package.json, .github/workflows/publish-package.yml]
   workflow_dispatch:
+    inputs:
+      page_is_private:
+        description: The package page shows Private and its access settings are done. Needed once, for the first real version.
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -41,4 +46,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NODE_AUTH_TOKEN: ${{ github.token }}
+          CONFIRMED_PRIVATE: ${{ inputs.page_is_private }}
         run: node scripts/publish-package.mts
