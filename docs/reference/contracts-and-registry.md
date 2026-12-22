@@ -6,8 +6,8 @@ status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T18:00:00Z"
-stale_after: "2027-06-13T18:00:00Z"
+  at: "2026-12-21T18:00:00Z"
+stale_after: "2027-06-21T18:00:00Z"
 ---
 
 ## Choose a contract
@@ -50,6 +50,29 @@ Bind the experimental `plugin-lifecycle@0.2` separately. Existing 0.1 descriptor
 ## Session wakeup
 
 Bind one trusted provider per session. Ask which modes local policy allows before requesting a notification, a resume or a separately authorized launch. Derive a stable 64-character lowercase hexadecimal request ID for the same event and target. Never pass content, executable names or credentials. The host must reject conflicting reuse and deduplicate retries. Read the receipt on reconnect. A pending or unknown receipt needs reconciliation. Acceptance confirms the host accepted the request and says nothing about a reply. Run conformance against a disposable target.
+
+## Chat activity (proposed draft)
+
+`chat-activity@0.1` is a proposal at revision `0.1.0-draft.1`. It is **not published**: the registry, the generated SDK bindings and the tables above leave it out. Read the draft in [chat-activity.mts](https://github.com/Helms-AI/harness-spi/blob/main/catalog/src/chat-activity.mts). Its names and fields may change. Publishing needs separate approval.
+
+It lets a plugin see what an assistant conversation is doing. Providers publish these events, and `capabilities` lists the ones a provider supports.
+
+| Event | Reports | Fields besides the identifiers |
+| --- | --- | --- |
+| `chat.turn_started` | A turn began | None |
+| `chat.turn_ended` | A turn ended | `outcome` |
+| `chat.tool_updated` | A tool call started or changed | `toolId`, `kind`, `status`, optional `title` and `helperId` |
+| `chat.plan_updated` | The plan changed | `total`, `completed`, `inProgress`, optional `helperId` |
+| `chat.helper_updated` | A helper agent started or changed | `helperId`, `status`, optional `title` and `parentHelperId` |
+| `chat.request_updated` | The conversation is waiting for the person, or the wait ended | `requestId`, `kind`, `status`, optional `helperId` |
+
+**Keep content out.** Never publish message text, reasoning, plan steps, questions, answers, tool input or output, file paths or contents, credentials or account identifiers. The same rule covers the event envelope, including `source` and `subject`. Payloads reject undeclared fields. Identifiers are opaque. A `title` is a generic label the publisher writes, such as "Read a file". The schema rejects slashes, `@`, backticks and line breaks in titles, but it cannot recognize every secret. When unsure, omit the title.
+
+**Order and deduplicate.** Every payload carries `conversationId`, `turnId` and `sequence`. The sequence starts at 1 in each turn and rises by 1. Ignore a repeated combination. The local event bus skips asynchronous deliveries during a subscription's cooldown, so expect gaps. Each update carries the full current state of its tool, plan, helper or request. Keep the highest sequence for each one. A gap means the reader missed something, and this contract offers no replay.
+
+**Tolerate new values.** Kinds, statuses and outcomes are open sets of short lowercase names. Treat an unknown kind as `other` and an unknown status or outcome as unknown. Ignore event types you do not recognize.
+
+Events only report. They grant no permission and cannot answer a request. The conformance suite checks `capabilities` and does not observe emitted events, so a publisher must also test its payloads against the event schemas.
 
 ## Rulebook Engine revisions
 
