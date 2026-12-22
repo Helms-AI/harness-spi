@@ -149,26 +149,12 @@ On exit the probe closes the draft without merging, deletes the branch and check
 
 ## GitHub Packages
 
-The `publish-package` workflow publishes `@helms-ai/harness-spi` to GitHub Packages, so other Helms AI repositories can install the CLI in their own checks. The package is private to the organization. The plugin still installs from the marketplace.
+The `publish-package` workflow publishes `@helms-ai/harness-spi` to GitHub Packages, so other repositories can install the CLI in their own checks. The package is public, like this repository. The plugin still installs from the marketplace.
 
 The workflow runs when a change to `package.json` or to the workflow itself reaches `main`, or when someone starts it by hand. It skips a version that is already published. Never publish from your own computer.
 
+GitHub Packages asks for a token even for a public npm package. A GitHub Actions workflow can use its own `GITHUB_TOKEN` with the `packages: read` permission, so it needs no stored secret.
+
 Node.js does not run TypeScript inside `node_modules`. `scripts/build-package.mts` therefore builds JavaScript and type declarations in `dist/package`.
 
-### Why the first version is empty
-
-GitHub can never make a public package private again, and this repository is public. GitHub's documentation disagrees with itself about whether a workflow's first publish copies the repository's visibility. The workflow therefore sends an empty version, `0.0.0-visibility-check`, and asks GitHub for the package's visibility. It then stops, so that a person can check the package page. Every real version also needs the answer `private`.
-
-If that check fails, nothing but the empty version was sent. An organization owner deletes the package, sets the organization's default package settings to private, and runs the workflow again.
-
-### After the empty version
-
-An organization owner does this once in the package's settings, because GitHub has no API for it:
-
-1. Turn off **Inherit access from repository**. This repository is public, so its access must not carry over.
-2. Under **Manage Actions access**, add each repository that installs the package and choose **Read**.
-3. Check that this repository still has **Write** there, because step 1 replaces the package's existing permissions.
-4. Check that the package page shows **Private**.
-5. Run the `publish-package` workflow by hand on `main` and select **page_is_private**. This sends the first real version. Later releases need no confirmation.
-
-A workflow in one of those repositories can then install the package with its own `GITHUB_TOKEN` and the `packages: read` permission.
+The version `0.0.0-visibility-check` is empty. It was the first upload and showed that GitHub gives the package this repository's public visibility.

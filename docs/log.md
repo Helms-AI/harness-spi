@@ -2,7 +2,7 @@
 
 ## 2026-12-22
 
-- Documented the private [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi` and the check that keeps it private.
+- Documented the public [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi`.
 
 ## 2026-12-17
 
