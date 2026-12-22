@@ -19,20 +19,20 @@ export interface PackageManifest {
   readonly description: string;
   readonly license: string;
   readonly type: 'module';
+  readonly repository: { readonly type: 'git'; readonly url: string };
   readonly bin: Readonly<Record<string, string>>;
   readonly exports: Readonly<Record<string, string>>;
   readonly engines: Readonly<Record<string, string>>;
-  readonly publishConfig: { readonly registry: string; readonly access: 'restricted' };
+  readonly publishConfig: { readonly registry: string; readonly access: 'public' };
 }
 
 // Files that only the plugin hosts and the repository's own tooling read.
 const PLUGIN_ONLY = /^(\.|skills$|plugin\.json$|mcp_config\.json$|package\.json$)/;
-const DEVELOPMENT_SCRIPTS = new Set(['scripts/check-lifecycle.mts', 'scripts/generate-contracts.mts', 'scripts/build-package.mts', 'scripts/publish-package.mts']);
+const DEVELOPMENT_SCRIPTS = new Set(['scripts/check-lifecycle.mts', 'scripts/generate-contracts.mts', 'scripts/build-package.mts']);
 
 const toJavaScript = (entries: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
   Object.fromEntries(Object.entries(entries).map(([key, file]) => [key, file.replace(/\.mts$/, '.mjs')]));
 
-/** The package leaves out `repository`, because that field would link it to this public repository. */
 export function packageManifest(): PackageManifest {
   return {
     name: PACKAGE_NAME,
@@ -40,10 +40,11 @@ export function packageManifest(): PackageManifest {
     description: pkg.description,
     license: pkg.license,
     type: 'module',
+    repository: { type: 'git', url: 'git+https://github.com/Helms-AI/harness-spi.git' },
     bin: toJavaScript(pkg.bin),
     exports: toJavaScript(pkg.exports),
     engines: pkg.engines,
-    publishConfig: { registry: PACKAGE_REGISTRY, access: 'restricted' },
+    publishConfig: { registry: PACKAGE_REGISTRY, access: 'public' },
   };
 }
 
