@@ -4,6 +4,10 @@
 
 - Documented the public [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi`.
 
+## 2026-12-21
+
+- Described the proposed [chat activity events](reference/contracts-and-registry.md#chat-activity-proposed-draft), draft `0.1.0-draft.1` of `chat-activity@0.1`. The draft is not published and is absent from the catalog and generated bindings.
+
 ## 2026-12-17
 
 - Added an optional [draft PR permission check](reference/site-maintenance.md#test-spi-delivery) with automatic cleanup for Architect and Registry.
