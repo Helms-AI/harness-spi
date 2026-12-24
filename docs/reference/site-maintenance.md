@@ -146,3 +146,15 @@ Each job checks its token scope, then checks the public Actions history for a su
 Leave `test_pr_write` off for delivery alone. Enable it to test pull request access after both receipts succeed. A separate token per consumer adds Pull requests write access. The App creates a temporary branch with a marker file, opens a draft against main and edits its description. Pull request checks may run.
 
 On exit the probe closes the draft without merging, deletes the branch and checks that main stayed at its original revision. Closed drafts remain visible. If cleanup fails or the runner stops abruptly, inspect the run summary and `chore/spi-probe-<run ID>-<attempt>` before removing leftovers. The probe refuses to delete a branch whose tip has changed.
+
+## GitHub Packages
+
+The `publish-package` workflow publishes `@helms-ai/harness-spi` to GitHub Packages, so other repositories can install the CLI in their own checks. The package is public, like this repository. The plugin still installs from the marketplace.
+
+The workflow runs when a change to `package.json` or to the workflow itself reaches `main`, or when someone starts it by hand. It skips a version that is already published. Never publish from your own computer.
+
+GitHub Packages asks for a token even for a public npm package. A GitHub Actions workflow can use its own `GITHUB_TOKEN` with the `packages: read` permission, so it needs no stored secret.
+
+Node.js does not run TypeScript inside `node_modules`. `scripts/build-package.mts` therefore builds JavaScript and type declarations in `dist/package`.
+
+The version `0.0.0-visibility-check` is empty. It was the first upload and showed that GitHub gives the package this repository's public visibility.
