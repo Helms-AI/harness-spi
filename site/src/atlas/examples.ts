@@ -272,4 +272,38 @@ export const guides: Guides = {
       vendor: 'Check whether the vendored files match this checkout without rewriting them.',
     },
   },
+  '@helms-ai/harness-auth@1': {
+    summary: 'Inspect authentication state, OAuth expiry metadata, silent token refresh, sign-in, and sign-out across AI coding harnesses without exposing raw secrets.',
+    guide: 'Query capabilities first to check supported authentication methods and whether simultaneous active methods are permitted. Read status for non-secret token expiry metadata and attempt silent refresh before prompting for interactive re-authentication.',
+    inputs: {
+      capabilities: { harnessId: 'sample-harness' },
+      status: { harnessId: 'sample-harness', profileId: 'default' },
+      'sign-in': { harnessId: 'sample-harness', method: 'oauth' },
+      refresh: { harnessId: 'sample-harness', profileId: 'default' },
+      'sign-out': { harnessId: 'sample-harness', profileId: 'default' },
+    },
+    prompts: {
+      capabilities: 'Inspect supported authentication methods and refresh flags for sample-harness.',
+      status: 'Check non-secret authentication state and token expiry metadata for sample-harness.',
+      'sign-in': 'Initiate OAuth sign-in for sample-harness and verify the resulting session state.',
+      refresh: 'Attempt silent token renewal for sample-harness and inspect the refresh outcome.',
+      'sign-out': 'Sign out the default profile for sample-harness and verify the signed-out state.',
+    },
+  },
+  '@helms-ai/harness-lifecycle@1': {
+    summary: 'Inspect installation origin and version, install, update, and remove AI coding harnesses with mandatory post-condition verification.',
+    guide: 'Call inspect to detect the package manager or manual installation origin and check capabilities before requesting install, update, or remove. Every mutating operation verifies post-condition installation state rather than trusting exit code zero alone.',
+    inputs: {
+      inspect: { harnessId: 'sample-harness' },
+      install: { harnessId: 'sample-harness' },
+      update: { harnessId: 'sample-harness' },
+      remove: { harnessId: 'sample-harness' },
+    },
+    prompts: {
+      inspect: 'Inspect installation origin, version, and lifecycle capabilities for sample-harness.',
+      install: 'Install sample-harness via its verified origin and confirm installed=true.',
+      update: 'Update sample-harness using its detected installation origin and verify the new version.',
+      remove: 'Remove sample-harness via its detected origin and verify absence afterward.',
+    },
+  },
 };

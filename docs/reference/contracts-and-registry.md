@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 15 standard contracts and 59 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 17 standard contracts and 68 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-21T18:00:00Z"
-stale_after: "2027-06-21T18:00:00Z"
+  at: "2026-12-24T09:30:00Z"
+stale_after: "2027-06-24T09:30:00Z"
 ---
 
 ## Choose a contract
@@ -31,6 +31,14 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`session-wakeup@1`](https://harness-spi.helms.ai/registry/session-wakeup@1) | 1.0.0 | singleton | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/session-wakeup@1/capabilities), [`wake`](https://harness-spi.helms.ai/registry/session-wakeup@1/wake), [`status`](https://harness-spi.helms.ai/registry/session-wakeup@1/status) |
 | [`marketplace-repository@0.1`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1) | 0.1.0 | singleton | fail-closed | [`resolve-ref`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1/resolve-ref), [`read-file`](https://harness-spi.helms.ai/registry/marketplace-repository@0.1/read-file) |
 | [`marketplace-release@0.1`](https://harness-spi.helms.ai/registry/marketplace-release@0.1) | 0.1.0 | singleton | fail-closed | [`find-release`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/find-release), [`read-asset`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/read-asset) |
+| [`@helms-ai/harness-auth@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1) | 1.0.0 | collection | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/capabilities), [`status`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/status), [`sign-in`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-in), [`refresh`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/refresh), [`sign-out`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-out) |
+| [`@helms-ai/harness-lifecycle@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1) | 1.0.0 | collection | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/inspect), [`install`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/install), [`update`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/update), [`remove`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/remove) |
+
+## Workshop harness authentication and lifecycle
+
+`@helms-ai/harness-auth@1` (1.0.0, experimental, collection, fail-closed) reports non-secret authentication state and token expiry metadata (`status`) alongside supported methods (`capabilities`) without ever crossing raw OAuth tokens, refresh tokens or workspace API keys over the SPI boundary. Providers distinguish mutually exclusive single-mode harnesses (`allowsSimultaneousAuthMethods: false`) from multi-provider harnesses (`allowsSimultaneousAuthMethods: true`), distinguish OAuth lifecycle states (`signed-in`, `expiring-soon`, `expired`) and non-OAuth states (`api-key`, `adc`, `awaiting-external-sign-in`, `external-app-managed`, `no-auth-required`, `daemon-offline`), and support optional verified `sign-in`, silent `refresh` (`refreshed`, `already-fresh`, `reauth-required`, `unsupported`) and `sign-out` workflows.
+
+`@helms-ai/harness-lifecycle@1` (1.0.0, experimental, collection, fail-closed) inspects installation origin (`npm-global`, `homebrew-formula`, `homebrew-cask`, `native-installer`, `gh-extension`, `app-bundle`, `download-url`, `manual`, `absent`), installed and latest versions and lifecycle capabilities (`inspect`). Optional `install`, `update` and `remove` mutations must confirm the post-condition via inspection so an installer that exits zero while leaving the binary absent reports `ok: false` and `verified: false`, while unknown harnesses (`UNKNOWN_HARNESS`) and host denials (`DENIED`) fail closed.
 
 ## Marketplace repository access and release discovery
 
