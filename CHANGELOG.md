@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0 (2026-12-24)
+
+- Add the experimental `agent-trial@0.1` contract. It tests a change to an agent on the same cases with and without it, computes a verdict and can report whether the gain lasts in real use.
+
 ## 0.17.0 (2026-12-24)
 
 - Add the experimental `@helms-ai/harness-auth@1` contract for sign-in state, token expiry, refresh and sign-out. It never returns raw credentials.
