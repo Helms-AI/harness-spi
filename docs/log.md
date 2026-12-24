@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Version 0.18.0 adds the experimental [agent trial contract](reference/contracts-and-registry.md#agent-trials-and-results), which tests a change to an agent and reports whether the gain is real and lasts.
 - Version 0.17.0 publishes the experimental [harness authentication and lifecycle contracts](reference/contracts-and-registry.md#workshop-harness-authentication-and-lifecycle) and organization-scoped contract IDs.
 
 ## 2026-12-22
