@@ -47,12 +47,14 @@ async function main() {
     } catch {
       // non-json
     }
+    const isOrgArtifact = (doc.kind === 'contract' || doc.kind === 'tck') && typeof doc.id === 'string' && doc.id.startsWith('@') && doc.id.includes('/');
+    const derivedOrg = isOrgArtifact ? doc.id.slice(0, doc.id.indexOf('/')) : null;
     items.push({
       chunkId: doc.chunkId,
       kind: doc.kind,
       itemId: doc.id,
-      namespace: 'core',
-      owner: null,
+      namespace: parsed.namespace || doc.facets?.namespace || (isOrgArtifact ? 'org' : 'core'),
+      owner: parsed.owner ?? derivedOrg,
       revision: parsed.version || '1.0.0',
       status: parsed.status || 'stable',
       trust: 'official',

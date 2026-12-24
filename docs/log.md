@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-16
+
+- Added experimental organization contracts [`@helms-ai/harness-auth@1`](reference/contracts-and-registry.md#workshop-harness-authentication-and-lifecycle) and `@helms-ai/harness-lifecycle@1` (`v1.0.0`, SPI `0.2`, `collection`, `fail-closed`) in `catalog/src/` and `contracts/` with companion TCK conformance suites, updated `catalog/build-catalog.mts` and `site/scripts/seed-registry.mjs` for `@org/*` slug and namespace handling, regenerated `lib/generated-contracts.mts` and the static catalog, and added unit + `SpiTckRunner` conformance coverage in `test/workshop-contracts.test.mts`.
+
 ## 2026-12-15
 
 - Exported symlink-safe `isDirectEntrypoint(moduleUrl, argv1?)` from `lib/provider-base.mts` and `lib/client.mts` (documented in [TypeScript SDK](reference/typescript-sdk.md#provider-lifecycle)), updated all 12 reference providers, registration scripts, and build scripts under `examples/`, `scripts/`, and `catalog/` to use it so symlinked checkouts execute cleanly, and enforced `INVALID_PARAMS` validation for missing `text` in the four `voice-profile@0.1` reference providers.
