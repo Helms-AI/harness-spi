@@ -1,7 +1,7 @@
 {
   "name": "harness-spi",
   "displayName": "Harness SPI",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "headline": "Switch providers. Keep your code.",
   "summary": "Tell your AI coding tools what you need once. Harness SPI helps you find, test and switch between local providers without rewriting your app.",
   "marketplace": "Helms-AI/marketplace",
@@ -35,8 +35,13 @@
   "capabilities": [
     {
       "kind": "deploy",
+      "name": "probe-spi.yml",
+      "summary": "Test GitHub App delivery and optional draft PR access in Architect and Registry without publishing."
+    },
+    {
+      "kind": "deploy",
       "name": "deploy-site.yml",
-      "summary": "GitHub Actions verifies the website and Worker before publishing from main. CI requires more than 95% coverage for each of lines, statements, functions and branches in the core suite and at least 96% for the site. Catalog seeding runs separately when configured. A read-only Plugin Forge workflow checks repository drift on pull requests and weekly."
+      "summary": "GitHub Actions verifies the website and Worker before publishing from main. CI requires more than 95% coverage for each of lines, statements, functions and branches in the core suite and at least 96% for the site. Catalog seeding runs separately when configured. Site dependency updates go through a PR with tests, a site build and a read-only Plugin Forge check. Forge also checks repository drift weekly. The manual Replay SPI updates workflow tests Architect and Registry upgrades without publishing."
     },
     {
       "kind": "skill",
@@ -77,6 +82,11 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.16.1",
+      "date": "2026-12-17",
+      "summary": "Providers now start through symlinks, the voice examples reject missing text, and the Swift MCP server generator targets MCPKit."
+    },
     {
       "version": "0.16.0",
       "date": "2026-12-14",

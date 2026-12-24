@@ -6,8 +6,8 @@ status: stable
 tags: [website, deployment, template, okf, testing]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-14T08:15:00Z"
-stale_after: "2027-06-14T08:15:00Z"
+  at: "2026-12-17T21:58:00Z"
+stale_after: "2027-06-17T21:58:00Z"
 ---
 
 ## Build locally
@@ -109,9 +109,23 @@ Helms AI Site Sync uses the `HELMS_SITE_APP_PRIVATE_KEY` Actions secret to reque
 
 Dependabot checks the root package on npmjs.org and uses GitHub Packages for `/site` only. Grant this repository Read access in each package’s **Manage Actions access** settings. The site workflows and Dependabot use those grants without an additional package token.
 
-The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual dispatch. It refreshes lockfiles and runs type checks, tests and builds for updated directories. Direct pushes require successful verification and a GitHub App token so the push can trigger deployment. If verification or token creation fails, the workflow attempts a review pull request instead. Inspect the job log before merging. Only manifests and lockfiles in the affected directories are staged. Vendoring the runtime is a separate version-driven workflow.
+The package sync job listens for `ryanhelms-package-published`, runs daily at 07:00 UTC and accepts manual runs on `main`. It queries GitHub Packages for the current versions and exits if the site is up to date. When a dependency changes, the job refreshes the site lockfile and verifies a clean install with lifecycle scripts disabled. Only `site/package.json` and `site/package-lock.json` may change. These files stay outside the vendored plugin, so a site dependency update keeps the plugin version.
+
+The job opens or updates one PR on `chore/sync-ryanhelms-deps`. An identical update keeps the existing commit and its reviews. CI runs the tests and builds in separate jobs. The updater checks the PR's base and head, waits for the test, site build and Forge checks, and requests a normal squash merge when reviews and checks permit it. If a check fails or a reviewer requests changes, inspect the open PR. The next sync run can resume it.
+
+After vendoring succeeds on a push to `main`, the pinned marketplace workflow verifies the version and source revision against a tagged marketplace release. It sends `harness-spi-published` to Architect and Registry with the full source commit and version. A site-only push that retains a previously published version sends no notification. Consumers also reconcile on their own schedules.
 
 The static pages show the core catalog for the site build. The [HTTP service](http-api.md) can separately serve machine clients requesting published records. The browser guide, its search results and its full text are independent of those records.
+
+## Replay SPI updates
+
+In GitHub Actions, open [Replay SPI updates](https://github.com/Helms-AI/harness-spi/actions/workflows/replay-spi.yml), choose **Run workflow** on `main`, leave `dry_run` checked and run it. Unchecking the box skips both jobs. There is no publish mode.
+
+The Architect and Registry jobs use snapshots of the consumers at 0.7.1 and 0.2.3. In disposable repositories, each job restores the embedded runtime to 0.16.0 and replays the 0.16.1 publication from marketplace tag `v2.9.3`. It compares the new lockfile with the original 0.16.1 pin, prepares a patch, runs the consumer tests and site build, stages the vendor files and repeats the update. The second pass must leave the release unchanged.
+
+Look for two successful summaries showing local candidates Architect 0.7.2 and Registry 0.2.4. GitHub dispatch, PR state, reviews and check results are simulated. Git pushes and squash merges stay local. The run cannot confirm live App permissions, delivery or marketplace publishing. The replay uses locked npm inputs and exercises the embedded runtime change independently of npm releases.
+
+When updating the scenario, review the consumer, notification, Forge and marketplace revisions in `.github/replay/prepare.sh` together with the old runtime, expected patch versions and named workflow steps in `.github/replay/run.sh`. The local API in `.github/replay/gh` rejects unrecognized calls.
 
 ## Check the marketplace boundary
 
@@ -122,3 +136,25 @@ In Claude Code, add the repository with `claude plugin marketplace add Helms-AI/
 The shared vendoring workflow uses `vendor.json` to copy files on plugin version changes. Website code and reference generators belong in `site/`, outside that list. A successful website deployment does not validate the published plugin.
 
 Run `node --test test/packaging.test.mts` in the source checkout. This test copies only the selected files into a temporary directory, checks the manifest versions and simulates a marketplace rewrite of the npm package version. MCP `initialize` must report the release version from the shipped `plugin.json`. The test also lists MCP tools over standard I/O, runs the packaged CLI with `--help` and uses the public messaging client to send a question to an in-memory test provider. Check [startup troubleshooting](../workflows/troubleshooting.md) if the source checkout works but the staged copy fails.
+
+## Test SPI delivery
+
+Run [Probe SPI delivery](https://github.com/Helms-AI/harness-spi/actions/workflows/probe-spi.yml) on `main` in Harness SPI. It requests a separate App token with Contents write access for each consumer and sends one `harness-spi-probe` event to each. The run ID and attempt identify the pair of receipts.
+
+Each job checks its token scope, then checks the public Actions history for a successful matching run on main. If a receipt is missing, inspect the consumer run before retrying. A rerun uses a new attempt number. This event cannot start a dependency update or publish a release. Use the separate replay workflow to exercise dependency changes in disposable checkouts.
+
+Leave `test_pr_write` off for delivery alone. Enable it to test pull request access after both receipts succeed. A separate token per consumer adds Pull requests write access. The App creates a temporary branch with a marker file, opens a draft against main and edits its description. Pull request checks may run.
+
+On exit the probe closes the draft without merging, deletes the branch and checks that main stayed at its original revision. Closed drafts remain visible. If cleanup fails or the runner stops abruptly, inspect the run summary and `chore/spi-probe-<run ID>-<attempt>` before removing leftovers. The probe refuses to delete a branch whose tip has changed.
+
+## GitHub Packages
+
+The `publish-package` workflow publishes `@helms-ai/harness-spi` to GitHub Packages, so other repositories can install the CLI in their own checks. The package is public, like this repository. The plugin still installs from the marketplace.
+
+The workflow runs when a change to `package.json` or to the workflow itself reaches `main`, or when someone starts it by hand. It skips a version that is already published. Never publish from your own computer.
+
+GitHub Packages asks for a token even for a public npm package. A GitHub Actions workflow can use its own `GITHUB_TOKEN` with the `packages: read` permission, so it needs no stored secret.
+
+Node.js does not run TypeScript inside `node_modules`. `scripts/build-package.mts` therefore builds JavaScript and type declarations in `dist/package`.
+
+The version `0.0.0-visibility-check` is empty. It was the first upload and showed that GitHub gives the package this repository's public visibility.
