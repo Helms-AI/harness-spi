@@ -306,4 +306,33 @@ export const guides: Guides = {
       remove: 'Remove sample-harness via its detected origin and verify absence afterward.',
     },
   },
+  'agent-trial@0.1': {
+    summary: 'Test a change to an agent on the same cases with and without it, then check that the gain lasts.',
+    guide: 'Call propose before any result exists. Record a measured pair for every planned case, then call conclude. A person decides separately whether agents receive a proven change. If the provider supports it, use observe and report to check real use.',
+    inputs: {
+      list: { state: 'collecting' },
+      read: { trialId: 'read-log-first' },
+      propose: {
+        trialId: 'read-log-first', title: 'Read the error log first', subject: 'sample-agent',
+        change: { kind: 'rule', summary: 'Read the error log before editing a file.', contract: 'rulebook-engine@0.1' },
+        measure: { name: 'Time to a fix', unit: 'minutes', better: 'lower' },
+        guard: { measure: { name: 'Failed checks', unit: 'checks', better: 'lower' }, maximumWorse: 0 },
+        visibleIn: 'The delivery note names the log line that explains the fault.',
+        cases: Array.from({ length: 20 }, (_, index) => `case-${index + 1}`),
+      },
+      record: { trialId: 'read-log-first', results: [{ caseId: 'case-1', without: 30, with: 20, guardWithout: 0, guardWith: 0 }] },
+      conclude: { trialId: 'read-log-first' },
+      observe: { trialId: 'read-log-first', observation: { caseId: 'use-1', applied: true, value: 21, at: '2026-02-02T00:00:00Z' } },
+      report: { trialId: 'read-log-first', from: '2026-02-01T00:00:00Z', to: '2026-02-08T00:00:00Z' },
+    },
+    prompts: {
+      list: 'List the agent trials that still need results.',
+      read: 'Show the plan, results and conclusion of the read-log-first trial.',
+      propose: 'Plan a trial on 20 fixed cases to see if reading the error log first shortens the time to a fix.',
+      record: 'Record the measured figures for case-1 in the read-log-first trial.',
+      conclude: 'Close the read-log-first trial and tell me if the gain is proven.',
+      observe: 'Record 21 minutes for use-1, which ran with the change.',
+      report: 'Compare the first week of February with and without the change.',
+    },
+  },
 };
