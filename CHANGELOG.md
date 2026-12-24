@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 (2026-12-24)
+
+- Add the experimental `@helms-ai/harness-auth@1` contract for sign-in state, token expiry, refresh and sign-out. It never returns raw credentials.
+- Add the experimental `@helms-ai/harness-lifecycle@1` contract to inspect, install, update and remove coding harnesses, with a check of the result after each change.
+- Support organization-scoped contract IDs in the catalog and registry, including their owner and namespace.
+
 ## 0.16.1 (2026-12-17)
 
 - Export `isDirectEntrypoint` from the TypeScript SDK so providers and registration scripts run through symlinks.

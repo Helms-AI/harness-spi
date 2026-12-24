@@ -16,6 +16,8 @@
     "catalog/src/wakeup.mts",
     "catalog/src/lifecycle.mts",
     "catalog/src/marketplace-read.mts",
+    "catalog/src/harness-auth.mts",
+    "catalog/src/harness-lifecycle.mts",
     "catalog/src/kernel-tck.mts",
     "catalog/src/messaging-v110.mts",
     "catalog/src/messaging-v120.mts",

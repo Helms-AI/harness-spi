@@ -139,6 +139,10 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
     id: string;
     version: string;
     name: string;
+    status: string;
+    trust: string;
+    namespace: string;
+    owner: string | null;
     cardinality: string;
     failMode: string;
     summary: string;
@@ -197,10 +201,18 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
       latestStable: rev.includes('-') ? null : rev,
       versions: revisionArtifacts.map(item => item.entry),
     });
+    const status = contract.status || 'stable';
+    const isOrgScoped = contract.id.startsWith('@') && contract.id.includes('/');
+    const derivedOwner = contract.owner ?? (isOrgScoped ? contract.id.slice(0, contract.id.indexOf('/')) : null);
+    const derivedNamespace = contract.namespace || (isOrgScoped ? 'org' : 'core');
     contractIndex.push({
       id: contract.id,
       version: rev,
       name: contract.name,
+      status,
+      trust: 'official',
+      namespace: derivedNamespace,
+      owner: derivedOwner,
       cardinality: contract.cardinality,
       failMode: contract.failMode,
       summary: contract.summary,
@@ -220,6 +232,9 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
       contract.cardinality,
       contract.failMode,
       contract.summary,
+      derivedNamespace,
+      derivedOwner || '',
+      status,
       ...(contract.tags || []),
       ...(contract.synonyms || []),
       ...Object.keys(contract.operations || {}),
@@ -240,6 +255,9 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
         kind: 'contract',
         cardinality: contract.cardinality,
         failMode: contract.failMode,
+        trust: 'official',
+        status,
+        namespace: derivedNamespace,
         transports: contract.supportedTransports,
         features: [...(contract.features?.required || []), ...(contract.features?.optional || [])],
         tags: contract.tags,
@@ -361,11 +379,16 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
 
   // 5. TCK Suites
   const tckIndex: Array<Record<string, unknown>> = [];
-  const contractVersionById = Object.fromEntries(CONTRACTS.map((c) => [c.id, c.version || '1.0.0']));
+  const contractById = Object.fromEntries(CONTRACTS.map((c) => [c.id, c]));
   for (const [contractId, suite] of Object.entries(TCK_SUITES)) {
-    const rev = suite.version || contractVersionById[contractId] || '1.0.0';
+    const ownerContract = contractById[contractId];
+    const rev = suite.version || ownerContract?.version || '1.0.0';
     const enrichedSuite = { ...suite, spiVersion: SPI_VERSION, version: rev };
-    const meta = writeArtifact(`/v0.1/tck/${contractId}.tck.json`, enrichedSuite);
+    const slug = contractId.replace(/\//g, '__');
+    const isOrgScoped = contractId.startsWith('@') && contractId.includes('/');
+    const derivedNamespace = ownerContract?.namespace || (isOrgScoped ? 'org' : 'core');
+    const derivedStatus = ownerContract?.status || 'stable';
+    const meta = writeArtifact(`/v0.1/tck/${slug}.tck.json`, enrichedSuite);
     tckIndex.push({
       contract: contractId,
       version: rev,
@@ -382,7 +405,14 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
       url: meta.path,
       summary: suite.summary,
       estimatedTokens: meta.estimatedTokens,
-      facets: { kind: 'tck', contract: contractId, tags: ['tck', 'conformance', 'verify', contractId] },
+      facets: {
+        kind: 'tck',
+        contract: contractId,
+        trust: 'official',
+        status: derivedStatus,
+        namespace: derivedNamespace,
+        tags: ['tck', 'conformance', 'verify', contractId],
+      },
       tokens: tokenize(`tck conformance verify test ${contractId} ${suite.summary}`),
     });
   }

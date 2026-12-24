@@ -1,0 +1,295 @@
+{
+  "id": "@helms-ai/harness-lifecycle@1",
+  "name": "Workshop Harness Lifecycle",
+  "version": "1.0.0",
+  "spiVersion": "0.2",
+  "status": "experimental",
+  "namespace": "org",
+  "owner": "@helms-ai",
+  "cardinality": "collection",
+  "failMode": "fail-closed",
+  "allowWorkspaceStatic": true,
+  "summary": "Inspect installation origin and version, install, update, and remove AI coding harnesses with mandatory post-condition verification.",
+  "tags": [
+    "workshop",
+    "harness",
+    "lifecycle",
+    "install",
+    "update",
+    "remove",
+    "@helms-ai"
+  ],
+  "supportedTransports": [
+    "injected",
+    "exec",
+    "ipc",
+    "static"
+  ],
+  "features": {
+    "required": [
+      "inspect"
+    ],
+    "optional": [
+      "install",
+      "update",
+      "remove"
+    ]
+  },
+  "models": {
+    "HarnessInstallOrigin": {
+      "kind": "struct",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "npm-global",
+            "homebrew-formula",
+            "homebrew-cask",
+            "native-installer",
+            "gh-extension",
+            "app-bundle",
+            "download-url",
+            "manual",
+            "absent"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "HarnessLifecycleCapabilities": {
+      "kind": "struct",
+      "type": "object",
+      "required": [
+        "canInstall",
+        "canUpdate",
+        "canRemove"
+      ],
+      "properties": {
+        "canInstall": {
+          "type": "boolean"
+        },
+        "canUpdate": {
+          "type": "boolean"
+        },
+        "canRemove": {
+          "type": "boolean"
+        },
+        "installSummary": {
+          "type": "string"
+        },
+        "updateSummary": {
+          "type": "string"
+        },
+        "removeSummary": {
+          "type": "string"
+        }
+      }
+    },
+    "HarnessLifecycleSnapshot": {
+      "kind": "struct",
+      "type": "object",
+      "required": [
+        "harnessId",
+        "displayName",
+        "mark",
+        "installed",
+        "origin",
+        "updateAvailable",
+        "capabilities",
+        "checkedAt"
+      ],
+      "properties": {
+        "harnessId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "mark": {
+          "type": "string"
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "origin": {
+          "$ref": "#/models/HarnessInstallOrigin"
+        },
+        "installedVersion": {
+          "type": "string"
+        },
+        "latestVersion": {
+          "type": "string"
+        },
+        "updateAvailable": {
+          "type": "boolean"
+        },
+        "capabilities": {
+          "$ref": "#/models/HarnessLifecycleCapabilities"
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "HarnessLifecycleOperationResult": {
+      "kind": "struct",
+      "type": "object",
+      "required": [
+        "ok",
+        "verified",
+        "snapshot",
+        "outputLog"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "$ref": "#/models/HarnessLifecycleSnapshot"
+        },
+        "outputLog": {
+          "type": "string"
+        },
+        "failureReason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "operations": {
+    "inspect": {
+      "required": true,
+      "summary": "Detect installation status, package manager origin, installed version, and update availability.",
+      "errors": [
+        "INVALID_PARAMS",
+        "UNKNOWN_HARNESS",
+        "DENIED"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "harnessId"
+        ],
+        "properties": {
+          "harnessId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$ref": "#/models/HarnessLifecycleSnapshot"
+      }
+    },
+    "install": {
+      "required": false,
+      "feature": "install",
+      "summary": "Install the harness using its verified package manager or official installer and verify installation post-condition.",
+      "errors": [
+        "INVALID_PARAMS",
+        "UNKNOWN_HARNESS",
+        "UNSUPPORTED_OP",
+        "DENIED"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "harnessId"
+        ],
+        "properties": {
+          "harnessId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$ref": "#/models/HarnessLifecycleOperationResult"
+      }
+    },
+    "update": {
+      "required": false,
+      "feature": "update",
+      "summary": "Update the harness using its detected installation origin and verify the post-condition.",
+      "errors": [
+        "INVALID_PARAMS",
+        "UNKNOWN_HARNESS",
+        "UNSUPPORTED_OP",
+        "DENIED"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "harnessId"
+        ],
+        "properties": {
+          "harnessId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$ref": "#/models/HarnessLifecycleOperationResult"
+      }
+    },
+    "remove": {
+      "required": false,
+      "feature": "remove",
+      "summary": "Uninstall or remove the harness via its detected installation origin and verify removal.",
+      "errors": [
+        "INVALID_PARAMS",
+        "UNKNOWN_HARNESS",
+        "UNSUPPORTED_OP",
+        "DENIED"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "harnessId"
+        ],
+        "properties": {
+          "harnessId": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "$ref": "#/models/HarnessLifecycleOperationResult"
+      }
+    }
+  },
+  "errors": [
+    {
+      "code": "INVALID_PARAMS",
+      "retryable": false,
+      "summary": "Missing or invalid harnessId parameter."
+    },
+    {
+      "code": "UNKNOWN_HARNESS",
+      "retryable": false,
+      "summary": "Requested harnessId is unknown to this lifecycle provider."
+    },
+    {
+      "code": "UNSUPPORTED_OP",
+      "retryable": false,
+      "summary": "Requested optional install, update, or remove operation is unsupported."
+    },
+    {
+      "code": "DENIED",
+      "retryable": false,
+      "summary": "Host policy or sandbox permission denied the lifecycle operation."
+    }
+  ],
+  "stateProjection": {
+    "fields": {},
+    "operations": {}
+  }
+}
