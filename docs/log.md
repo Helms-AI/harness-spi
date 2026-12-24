@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-24
+
+- Version 0.17.0 publishes the experimental [harness authentication and lifecycle contracts](reference/contracts-and-registry.md#workshop-harness-authentication-and-lifecycle) and organization-scoped contract IDs.
+
 ## 2026-12-22
 
 - Documented the public [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi`.
@@ -17,6 +21,10 @@
 - Added an on-demand [SPI update replay](reference/site-maintenance.md#replay-spi-updates) for Architect and Registry using disposable repositories and simulated GitHub writes.
 - Documented [site dependency PRs and release notifications](reference/site-maintenance.md#deployment-boundary), including the checks required for a squash merge and how repeated package events are handled.
 - Version 0.16.1 documents the [provider entry point](reference/typescript-sdk.md#provider-lifecycle) for symlinked checkouts and ships the voice input checks and Swift MCP server generator.
+
+## 2026-12-16
+
+- Added experimental organization contracts [`@helms-ai/harness-auth@1`](reference/contracts-and-registry.md#workshop-harness-authentication-and-lifecycle) and `@helms-ai/harness-lifecycle@1` (`v1.0.0`, SPI `0.2`, `collection`, `fail-closed`) in `catalog/src/` and `contracts/` with companion TCK conformance suites, updated `catalog/build-catalog.mts` and `site/scripts/seed-registry.mjs` for `@org/*` slug and namespace handling, regenerated `lib/generated-contracts.mts` and the static catalog, and added unit + `SpiTckRunner` conformance coverage in `test/workshop-contracts.test.mts`.
 
 ## 2026-12-15
 
