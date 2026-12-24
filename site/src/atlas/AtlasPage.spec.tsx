@@ -109,7 +109,7 @@ describe('Core catalog', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     visit('/registry');
-    expect(screen.getByRole('status')).toHaveTextContent('61 results');
+    expect(screen.getByRole('status')).toHaveTextContent('63 results');
     expect(screen.getByRole('link', { name: /pipeline 2/ })).toHaveAttribute(
       'href',
       '/registry?model=pipeline',
