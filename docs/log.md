@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-24
+
+- Version 0.17.0 publishes the experimental [harness authentication and lifecycle contracts](reference/contracts-and-registry.md#workshop-harness-authentication-and-lifecycle) and organization-scoped contract IDs.
+
 ## 2026-12-22
 
 - Documented the public [GitHub Packages release](reference/site-maintenance.md#github-packages) of `@helms-ai/harness-spi`.

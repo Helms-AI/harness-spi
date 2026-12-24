@@ -6,8 +6,8 @@ status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-13T18:00:00Z"
-stale_after: "2027-06-13T18:00:00Z"
+  at: "2026-12-24T09:30:00Z"
+stale_after: "2027-06-24T09:30:00Z"
 ---
 
 ## Choose a contract
