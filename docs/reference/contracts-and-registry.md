@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 17 standard contracts and 68 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 18 standard contracts and 75 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-24T09:30:00Z"
-stale_after: "2027-06-24T09:30:00Z"
+  at: "2026-12-24T18:30:00Z"
+stale_after: "2027-06-24T18:30:00Z"
 ---
 
 ## Choose a contract
@@ -33,12 +33,33 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`marketplace-release@0.1`](https://harness-spi.helms.ai/registry/marketplace-release@0.1) | 0.1.0 | singleton | fail-closed | [`find-release`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/find-release), [`read-asset`](https://harness-spi.helms.ai/registry/marketplace-release@0.1/read-asset) |
 | [`@helms-ai/harness-auth@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1) | 1.0.0 | collection | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/capabilities), [`status`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/status), [`sign-in`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-in), [`refresh`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/refresh), [`sign-out`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-out) |
 | [`@helms-ai/harness-lifecycle@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1) | 1.0.0 | collection | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/inspect), [`install`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/install), [`update`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/update), [`remove`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/remove) |
+| [`agent-trial@0.1`](https://harness-spi.helms.ai/registry/agent-trial@0.1) | 0.1.0 | singleton | fail-closed | [`list`](https://harness-spi.helms.ai/registry/agent-trial@0.1/list), [`read`](https://harness-spi.helms.ai/registry/agent-trial@0.1/read), [`propose`](https://harness-spi.helms.ai/registry/agent-trial@0.1/propose), [`record`](https://harness-spi.helms.ai/registry/agent-trial@0.1/record), [`conclude`](https://harness-spi.helms.ai/registry/agent-trial@0.1/conclude), [`observe`](https://harness-spi.helms.ai/registry/agent-trial@0.1/observe), [`report`](https://harness-spi.helms.ai/registry/agent-trial@0.1/report) |
 
 ## Workshop harness authentication and lifecycle
 
 `@helms-ai/harness-auth@1` (1.0.0, experimental, collection, fail-closed) reports non-secret authentication state and token expiry metadata (`status`) alongside supported methods (`capabilities`) without ever crossing raw OAuth tokens, refresh tokens or workspace API keys over the SPI boundary. Providers distinguish mutually exclusive single-mode harnesses (`allowsSimultaneousAuthMethods: false`) from multi-provider harnesses (`allowsSimultaneousAuthMethods: true`), distinguish OAuth lifecycle states (`signed-in`, `expiring-soon`, `expired`) and non-OAuth states (`api-key`, `adc`, `awaiting-external-sign-in`, `external-app-managed`, `no-auth-required`, `daemon-offline`), and support optional verified `sign-in`, silent `refresh` (`refreshed`, `already-fresh`, `reauth-required`, `unsupported`) and `sign-out` workflows.
 
 `@helms-ai/harness-lifecycle@1` (1.0.0, experimental, collection, fail-closed) inspects installation origin (`npm-global`, `homebrew-formula`, `homebrew-cask`, `native-installer`, `gh-extension`, `app-bundle`, `download-url`, `manual`, `absent`), installed and latest versions and lifecycle capabilities (`inspect`). Optional `install`, `update` and `remove` mutations must confirm the post-condition via inspection so an installer that exits zero while leaving the binary absent reports `ok: false` and `verified: false`, while unknown harnesses (`UNKNOWN_HARNESS`) and host denials (`DENIED`) fail closed.
+
+## Agent trials and results
+
+`agent-trial@0.1` (0.1.0, experimental) answers two questions about a change to an agent: does it help, and does the gain last? A change can be a rule, a skill, a permission, a check or anything else the agent receives.
+
+1. **Plan.** `propose` fixes the change, one main measure, one guard and at least 20 distinct cases before any result exists. The guard is something that must not get worse. State where people can see the change in `visibleIn`.
+2. **Measure.** `record` stores the figures for each case with and without the change. Record measured figures only. An identical retry has no effect, and a different figure for the same case returns `CONFLICT`.
+3. **Conclude.** `conclude` returns `INCOMPLETE` until every planned case has a result. It then closes the trial.
+
+| Verdict | Meaning |
+| --- | --- |
+| `harmful` | The guard got worse in more than `maximumWorse` cases, or the main measure is significantly worse. |
+| `proven` | Not harmful. More cases improved than got worse, the mean improved, and the two-sided exact sign test is below 0.05. |
+| `not-proven` | Everything else. The difference may be chance. |
+
+A verdict grants no permission. The host decides separately, with an accountable person, whether agents receive a proven change.
+
+The optional `observe` operation stores figures from real use. Mark some cases as run without the change so there is something to compare. The optional `report` operation covers a period that includes `from` and excludes `to`. It needs at least 5 observations on each side, otherwise its health is `too-few`. A change is `holding` while it keeps at least half of its trial gain, `weaker` below that and `gone` at zero or less.
+
+Keep customer content, credentials and personal data out of identifiers, titles and summaries. The provider stores the trials. This contract does not run agents, schedule work or approve changes. Run conformance against a disposable store.
 
 ## Marketplace repository access and release discovery
 
