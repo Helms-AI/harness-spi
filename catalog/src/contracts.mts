@@ -1,3 +1,4 @@
+import { projectKnowledge } from './project-knowledge.mts';
 import { agentTrial } from './agent-trial.mts';
 import { marketplaceRepository, marketplaceRelease } from './marketplace-read.mts';
 import { harnessAuth } from './harness-auth.mts';
@@ -46,6 +47,7 @@ export const CONTRACTS: readonly ContractSpecification[] = [
   harnessAuth,
   harnessLifecycle,
   agentTrial,
+  projectKnowledge,
   {
     id: 'harness-discovery@1',
     name: 'Harness Discovery',

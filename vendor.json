@@ -19,6 +19,7 @@
     "catalog/src/harness-auth.mts",
     "catalog/src/harness-lifecycle.mts",
     "catalog/src/agent-trial.mts",
+    "catalog/src/project-knowledge.mts",
     "catalog/src/kernel-tck.mts",
     "catalog/src/messaging-v110.mts",
     "catalog/src/messaging-v120.mts",

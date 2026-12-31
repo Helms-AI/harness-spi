@@ -1,3 +1,4 @@
+import { projectKnowledgeSuite } from './project-knowledge.mts';
 import { agentTrialSuite } from './agent-trial.mts';
 import { marketplaceRepositorySuite, marketplaceReleaseSuite } from './marketplace-read.mts';
 import { harnessAuthSuite } from './harness-auth.mts';
@@ -21,6 +22,7 @@ export const TCK_SUITES: Record<string, TckSuite> = {
   '@helms-ai/harness-auth@1': harnessAuthSuite,
   '@helms-ai/harness-lifecycle@1': harnessLifecycleSuite,
   'agent-trial@0.1': agentTrialSuite,
+  'project-knowledge@0.1': projectKnowledgeSuite,
   'harness-discovery@1': {
     spiVersion: '0.2',
     contract: 'harness-discovery@1',
