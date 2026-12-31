@@ -1,18 +1,64 @@
 ---
 type: Reference
 title: "Scoped project knowledge"
-description: "Compare project knowledge requirements with the 0.18.0 catalog and reproduce the limits of provider preferences and policy verdicts."
+description: "Select a project knowledge provider, scope reads, verify evidence and run the experimental conformance cases."
 status: draft
 tags: [context, authorization, resolution, provenance, compatibility]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-31T03:15:00Z"
+  at: "2026-12-31T03:32:00Z"
 stale_after: "2027-06-30T00:00:00Z"
 ---
 
-A consumer can already collect optional Markdown from independently installed providers. For private project knowledge, the host must establish **who may read which source at which revision** before calling a contributor. The catalog has no portable request that binds all three answers to a result.
+Harness SPI 0.19.0 adds [`project-knowledge@0.1`](https://harness-spi.helms.ai/registry/project-knowledge@0.1), an experimental channel at revision 0.1.0 on SPI 0.2. It lets a host ask one selected provider for a bounded set of cited findings. The host remains responsible for deciding **who may read which source at which revision**. Installing a provider grants no access.
 
-## Reproduce the boundary
+## Select and configure a provider
+
+Register the provider through the existing [resolution mechanism](../getting-started/resolution.md). Use an explicit compatible binding over `exec`, `ipc` or `injected`. Workspace static data cannot implement this channel. A host can select multiple providers by making separate, independently authorized calls. Never broadcast a private query to discover candidates.
+
+Call `describe` without a grant to inspect public metadata only. Each `KnowledgeContribution` declares its owner, namespaced capability ID, supported version range, dependencies, settings schema reference, scope dimensions, knowledge kinds, operations, required permissions, health and failure behavior. Bind the descriptor to the registered provider. Verify ownership and compatible versions, resolve dependencies without cycles and validate settings against the approved schema. Reject ambiguous claims, unsupported required operations or an unavailable required dependency.
+
+For example, a provider can declare the dimension `vendor.example/residency` and the kind `vendor.example/custom-solution`. A host can resolve these through installed, authorized contributions without extending an enum. The host decides which dimensions are mandatory. Provider preferences and `omit-optional` can only remove optional enrichment. A required read fails closed even when a provider reports healthy.
+
+## Check every read
+
+1. The host resolves the actual principal, operation, purpose and required scope dimensions against live policy. These can include an installation, organization, account, project, repository, worktree, assignment or room. Intersect authorized sources with the request. Reject an empty intersection, unresolved mandatory dimension or conflicting values. Ignore an optional dimension only if doing so cannot broaden access.
+2. Issue an opaque `scopeRef` to that principal. The `KnowledgeScope` also carries the exact binding, provider, contract revision, purpose, source IDs, source revision, expiration, revocation generation and dimension references. These are constraints to compare against live authority. Never accept caller-supplied fields as proof or put credentials in a scope.
+3. Revalidate at dispatch and before delivering any result. Compare the complete binding, permitted sources and revision, check expiry against the host clock and match the current generation. Revoke old handles on replacement or disable. Drop delayed replies. Apply the same checks when expanding a reference, even from a cache. Deny missing, expired, revoked or incompatible authority with `PERMISSION_DENIED`, without source names, counts or automatic retries through another provider.
+4. Check each returned `KnowledgeCard` against the authorized source, owner, revision and resolvable reference. Withhold inaccessible, withdrawn or superseded records and reject a reply that exceeds the agreed budget. A card never authorizes a read, an action or a transfer.
+
+### Interpret the result
+
+`lookup` returns up to 16 whole cards and `expand` at most one for the requested reference. A card includes its kind, a summary of at most 2,048 characters, observation time, freshness and evidence state. Verified, reviewed and adopted claims require resolvable matching evidence. An unresolved or drifted observation cannot establish current verification.
+
+Agree on a tokenizer and a limit from 1 to 32,768 tokens. The provider and host each measure the entire compact JSON operation result, including the outcome, cards and citations. Transport headers and the SPI envelope fall outside this count. Reject unknown tokenizers or impossible budgets with `INVALID_PARAMS`. Never truncate an individual card to fit.
+
+| Result | Meaning |
+| --- | --- |
+| `complete` | The eligible results fit. |
+| `omitted` | At least one eligible card exceeded a bound. Return only the whole cards that fit. |
+| `abstained` | The authorized query has no supported answer. The cards array is empty. |
+| `PERMISSION_DENIED` | Access failed. Return an error without result data. |
+| `UNAVAILABLE` | The selected provider could not respond. Stop a required read. The host may omit optional context. |
+
+No read permits ingestion or exchange. Use `read` for normal access, `preview` to inspect candidate cards, `explain` to check their evidence and `replay` to repeat a prior query under current authority. Preview, explanation and replay must leave counters, access times, recall weights, queues and persistent state unchanged. None can invoke host commands or publish a result.
+
+## Negotiate changes independently
+
+A read-only provider needs only `describe`, `lookup` and `expand`. Require explicit feature support and fresh authorization for each additional operation. An unsupported operation returns `UNSUPPORTED_OP`. Bind each `requestId` to the operation and payload within the selected binding. Replay the receipt for an identical authorized retry. Return `CONFLICT` if the payload changes.
+
+- `ingest` accepts a finding for a permitted source. Validate provenance and evidence before accepting a claim.
+- `supersede` retires an old reference. Check access to both records independently. Never follow a replacement automatically.
+- `withdraw` removes a record from lookup and expansion, including cached results.
+- `exchange` prepares an expiring reference bound to an approved recipient and destination. Check the source and sharing permission separately. Cap its lifetime at the issuing grant's expiry. Send only the reference through the existing messaging operation. Redemption requires a new recipient grant and a live check of the exchange, source and destination.
+
+## Compatibility and conformance
+
+Keep `context-provider@1` at revision 1.0.0 for optional Markdown. A trusted adapter can render already authorized cards. Omit optional context if no compatible provider exists. A failed protected read must never fall back to a Markdown contributor. Existing bindings, operations and defaults remain unchanged.
+
+The [registry examples](https://harness-spi.helms.ai/registry/project-knowledge@0.1/lookup) and TCK use a synthetic manual at revision `r1`, the sample provider, a disposable `grant-a` for reads at generation 3, a separate purpose and grant for each change (such as `grant-ingest`) and a test tokenizer that counts UTF-8 bytes. No live grant is embedded. The suite checks both successful and denied requests, including a stale generation on expansion. Run `node --test test/project-knowledge.test.mts` from the repository root to exercise the generated types, schemas and read-only and full-featured fixture profiles. Passing this suite checks the wire behavior. Hosts must also test their live policy and revocation integration.
+
+## Reproduce the 0.18.0 boundary
 
 Run the executable examples from the root of a Harness SPI 0.18.0 checkout with Node.js 22.18 or newer.
 
@@ -71,14 +117,3 @@ Consider a developer asking why an interface changed. A rule provider can explai
 `collect` accepts optional `repoRoot`, `harness` and `maxTokens`. Its response contains items with `id`, `markdown` and optional `priority` and `tokens`. A path gives context about the request. It proves neither the caller's authority nor the current checkout revision.
 
 For example, two revisions of a decision could both render as `{"id":"interface","markdown":"Keep the old entry point."}`. That item carries no typed source owner, revision, review evidence, expiry or revocation identity. A consumer cannot distinguish an approved statement from a withdrawn one using those fields. Retain structured evidence outside the rendered item and check it again before reuse.
-
-## Compatibility proposal for review
-
-The following changes are proposed. They add no published contract, resolver tier or default behavior in this release.
-
-- **Describe contributions.** Reuse existing descriptors and bindings. Add a versioned description for scope dimensions, knowledge kinds, stages, settings schemas and required capabilities. Use namespaced identifiers so a provider can add a dimension without changing a client enum.
-- **Separate protected reads from optional rendering.** Introduce a narrow, versioned lookup and expansion interface. Requests carry an opaque host-issued scope reference bound to the selected provider, purpose, sources, revision, expiry and revocation generation. Return whole cards with source, owner, revision, evidence status, observation time, freshness and an expansion reference. Check authorization on each call. A card alone grants no access.
-- **Negotiate optional operations independently.** Keep ingestion, supersession, withdrawal and inspection distinct from reads. A read-only provider can participate without implementing mutation. Require inspection to leave counters, ranking weights and outbound queues unchanged. Keep ranking and storage internals private unless they need to be independently replaceable.
-- **Preserve compatibility.** Keep all current operation IDs, wire shapes, failure modes and old consumers intact. An adapter can render already authorized cards as Markdown. A legacy contributor that only publishes Markdown cannot satisfy a required protected read. Skip optional context when no compatible provider exists.
-
-Before publication, exercise two independent providers against identical requests, including removal, expiration during lookup, a stale reply after replacement and a denied expansion. Follow the [contract publication workflow](../workflows/authoring-and-publishing.md) for schemas, generated clients and portable conformance tests.

@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Version 0.19.0 adds the experimental [project knowledge contract](reference/contracts-and-registry.md#scoped-project-knowledge), including bounded responses, fresh permission checks on expansion and optional changes and exchange.
 - Mapped [scoped project knowledge](reference/scoped-knowledge.md) to the 0.18.0 catalog. Added executable examples for contributor order, exclusions and missing authorization checks.
 
 ## 2026-12-24

@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 18 standard contracts and 75 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 19 standard contracts and 82 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-24T18:30:00Z"
-stale_after: "2027-06-24T18:30:00Z"
+  at: "2026-12-31T03:32:00Z"
+stale_after: "2027-06-30T00:00:00Z"
 ---
 
 ## Choose a contract
@@ -34,6 +34,11 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`@helms-ai/harness-auth@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1) | 1.0.0 | collection | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/capabilities), [`status`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/status), [`sign-in`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-in), [`refresh`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/refresh), [`sign-out`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-out) |
 | [`@helms-ai/harness-lifecycle@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1) | 1.0.0 | collection | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/inspect), [`install`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/install), [`update`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/update), [`remove`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/remove) |
 | [`agent-trial@0.1`](https://harness-spi.helms.ai/registry/agent-trial@0.1) | 0.1.0 | singleton | fail-closed | [`list`](https://harness-spi.helms.ai/registry/agent-trial@0.1/list), [`read`](https://harness-spi.helms.ai/registry/agent-trial@0.1/read), [`propose`](https://harness-spi.helms.ai/registry/agent-trial@0.1/propose), [`record`](https://harness-spi.helms.ai/registry/agent-trial@0.1/record), [`conclude`](https://harness-spi.helms.ai/registry/agent-trial@0.1/conclude), [`observe`](https://harness-spi.helms.ai/registry/agent-trial@0.1/observe), [`report`](https://harness-spi.helms.ai/registry/agent-trial@0.1/report) |
+| [`project-knowledge@0.1`](https://harness-spi.helms.ai/registry/project-knowledge@0.1) | 0.1.0 | singleton | fail-closed | [`describe`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/describe), [`lookup`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/lookup), [`expand`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/expand), [`ingest`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/ingest), [`supersede`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/supersede), [`withdraw`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/withdraw), [`exchange`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/exchange) |
+
+## Scoped project knowledge
+
+Harness SPI 0.19.0 adds the experimental `project-knowledge@0.1` channel. The host selects one compatible provider and rechecks access for each lookup or expansion. Providers can support changes and exchange independently. See [provider selection and read authorization](scoped-knowledge.md) for the scope fields, behavior on denial and disposable conformance examples.
 
 ## Workshop harness authentication and lifecycle
 
