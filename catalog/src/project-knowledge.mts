@@ -116,6 +116,7 @@ const grant = {
   expiresAt: '2099-01-01T00:00:00Z', revocationGeneration: 3,
   dimensions: [{ id: 'example.org/team', valueRef: 'team-a', mandatory: true }],
 };
+export { grant as projectKnowledgeFixtureGrant };
 const budget = { scope: grant, mode: 'preview', maxTokens: 600, tokenizer: 'utf8-byte' };
 const lookup = { ...budget, query: 'retry' };
 const expand = { ...budget, ref: 'lesson-1' };

@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { projectKnowledge, projectKnowledgeSuite } from '../../catalog/src/project-knowledge.mts';
+import { KNOWLEDGE_BEHAVIOR, KNOWLEDGE_BEHAVIOR_PATH } from '../../catalog/src/knowledge-behavior.mts';
 import * as auth from '../worker/auth';
 import registry from '../worker/index';
 import { MAX_CONTRACT_BYTES } from '../worker/validation';
@@ -159,6 +161,7 @@ describe('Registry discovery and metadata', () => {
     const empty = await site.read(path);
     expect(empty).toMatchObject({
       registryId: 'open-harness-spi', baseUrl: 'https://registry.example',
+      endpoints: { knowledgeBehaviorTck: '/v0.1/tck/project-knowledge/1.0.0/behavior.json' },
       counts: { providers: 0, federatedDomains: 0 }, capabilities: { ed25519Signing: false },
     });
     expect(empty).not.toHaveProperty('contributions');
@@ -390,6 +393,28 @@ describe('Role-specific construction bundles', () => {
 
 describe('Revision and representation selection', () => {
   const path = '/v0.1/contracts/calendar@1';
+
+  it('serves the separate knowledge vectors without hiding the pinned contract suite', async () => {
+    const { id, version: revision } = projectKnowledge;
+    const root = '/v0.1/contracts/' + id;
+    const floating = '/v0.1/tck/' + id + '.tck.json';
+    const pinned = root + '/' + revision + '/tck.json';
+    const rawContent = JSON.stringify(projectKnowledgeSuite);
+    await site.seed(
+      entry(id, { revision, rawContent: JSON.stringify(projectKnowledge) }),
+      entry(id, { revision, kind: 'tck', chunkId: 'tck:' + id, urlPath: floating, r2Key: floating.slice(1), rawContent }),
+      entry('knowledge-behavior-1.0.0', {
+        kind: 'tck', chunkId: 'tck:knowledge-behavior:1.0.0', revision: KNOWLEDGE_BEHAVIOR.version,
+        urlPath: KNOWLEDGE_BEHAVIOR_PATH, r2Key: KNOWLEDGE_BEHAVIOR_PATH.slice(1), rawContent: JSON.stringify(KNOWLEDGE_BEHAVIOR),
+      }),
+    );
+    expect(await site.read(root + '/versions.json')).toMatchObject({
+      versions: [{ version: revision, tckUrl: pinned, tckSha256: await sha256Hex(rawContent) }],
+    });
+    expect(await site.read(pinned)).toEqual(projectKnowledgeSuite);
+    expect(await site.read(floating)).toEqual(projectKnowledgeSuite);
+    expect(await site.read(KNOWLEDGE_BEHAVIOR_PATH)).toEqual(KNOWLEDGE_BEHAVIOR);
+  });
 
   it('orders versions by SemVer, distinguishes stable from preview releases and reports absent suites', async () => {
     await site.request(path + '/versions.json', 404);
