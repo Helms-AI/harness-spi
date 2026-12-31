@@ -1,4 +1,4 @@
-import type { GeneratedSpiContractRegistry } from '../../../lib/generated-contracts.mts';
+import type { GeneratedSpiContractRegistry, KnowledgeScope } from '../../../lib/generated-contracts.mts';
 import type { OperationNameOf, OperationParamsOf } from '../../../lib/types.mts';
 
 type Core = GeneratedSpiContractRegistry;
@@ -11,6 +11,16 @@ type Guides = {
   };
 };
 export type SampleParams = { [K in keyof Core]: Guides[K]['inputs'][keyof Guides[K]['inputs']] }[keyof Core];
+
+const scope: KnowledgeScope = {
+  scopeRef: 'grant-a', bindingId: 'binding-a', providerId: 'sample-knowledge', contractVersion: '0.1.0',
+  purpose: 'example.org/investigate', permittedSources: ['manual'], revision: 'r1',
+  expiresAt: '2099-01-01T00:00:00Z', revocationGeneration: 3,
+  dimensions: [{ id: 'example.org/team', valueRef: 'team-a', mandatory: true }],
+};
+type ChangeOperation = Exclude<OperationNameOf<Core, 'project-knowledge@0.1'>, 'lookup' | 'expand' | 'describe'>;
+const changeScope = (op: ChangeOperation): KnowledgeScope => ({ ...scope, scopeRef: 'grant-' + op, purpose: 'example.org/' + op });
+const inspection = { scope, mode: 'preview', tokenizer: 'utf8-byte', maxTokens: 600 } as const;
 
 // Every operation must have an example matching its generated input type.
 // Keep sample requests independent of local registration and provider identities.
@@ -304,6 +314,34 @@ export const guides: Guides = {
       install: 'Install sample-harness via its verified origin and confirm installed=true.',
       update: 'Update sample-harness using its detected installation origin and verify the new version.',
       remove: 'Remove sample-harness via its detected origin and verify absence afterward.',
+    },
+  },
+  'project-knowledge@0.1': {
+    summary: 'Look up cited decisions within a project and request details with a fresh permission check.',
+    guide: 'Use the selected provider and a live scope issued by the host for each operation. The examples use a disposable grant. Inspecting a decision leaves its ranking unchanged. Only request changes or sharing with separate approval.',
+    inputs: {
+      describe: {},
+      lookup: { ...inspection, query: 'retry' },
+      expand: { ...inspection, ref: 'lesson-1' },
+      ingest: {
+        scope: changeScope('ingest'), requestId: 'add', card: {
+          ref: 'lesson-2', kind: 'example.org/decision', sourceId: 'manual', revision: 'r1', owner: 'author',
+          evidenceState: 'proposed', observedAt: '2026-01-01T00:00:00Z', freshness: 'current',
+          summary: 'Retry only after checking delivery.', evidenceRef: 'review-1',
+        },
+      },
+      supersede: { scope: changeScope('supersede'), requestId: 'replace', ref: 'lesson-0', replacementRef: 'lesson-1' },
+      withdraw: { scope: changeScope('withdraw'), requestId: 'remove', ref: 'lesson-3' },
+      exchange: { scope: changeScope('exchange'), requestId: 'share', ref: 'lesson-1', destinationRef: 'room-a', recipientRef: 'reader-a' },
+    },
+    prompts: {
+      describe: 'List the knowledge kinds, permissions and operations this provider supports.',
+      lookup: 'Inspect the manual for retry guidance within the approved budget.',
+      expand: 'Recheck my access and show the details for lesson-1.',
+      ingest: 'Record the retry proposal from the approved manual as lesson-2.',
+      supersede: 'Replace lesson-0 with the approved decision in lesson-1.',
+      withdraw: 'Remove lesson-3 from future searches and detail requests.',
+      exchange: 'Prepare a reference to lesson-1 for reader-a in room-a without sending its contents.',
     },
   },
   'agent-trial@0.1': {
