@@ -3,6 +3,7 @@
 ## Developer interfaces
 
 - [Contracts and registry](contracts-and-registry.md)
+- [Scoped project knowledge and provider selection](scoped-knowledge.md)
 - [TypeScript SDK](typescript-sdk.md)
 - [Command line](cli-and-mcp.md)
 - [MCP tools and resources](mcp-tools.md)
