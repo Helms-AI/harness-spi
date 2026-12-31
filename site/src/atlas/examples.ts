@@ -1,3 +1,4 @@
+import { executionExamples } from '../../../catalog/src/execution-provider.mts';
 import type { GeneratedSpiContractRegistry, KnowledgeScope } from '../../../lib/generated-contracts.mts';
 import type { OperationNameOf, OperationParamsOf } from '../../../lib/types.mts';
 
@@ -314,6 +315,21 @@ export const guides: Guides = {
       install: 'Install sample-harness via its verified origin and confirm installed=true.',
       update: 'Update sample-harness using its detected installation origin and verify the new version.',
       remove: 'Remove sample-harness via its detected origin and verify absence afterward.',
+    },
+  },
+  'execution-provider@0.1': {
+    summary: 'Reserve a spending limit and authorize one execution owner at a time.',
+    guide: 'Use only a disposable authority for these examples. A missing acknowledgment requires a read-only lookup. Every worker effect requires a current fence and enough reserved liability.',
+    inputs: executionExamples,
+    prompts: {
+      capacity: 'Check availability and the remaining shared budget.',
+      reserve: 'Reserve the maximum cost before dispatch.',
+      release: 'Fence the original owner at the verified cursor.',
+      claim: 'Compare the approved release and activate one successor.',
+      effect: 'Apply the approved action once under the new fence.',
+      commit: 'Verify final evidence and account for measured charges.',
+      receipt: 'Read the authenticated commitment without replaying the action.',
+      reconcile: 'Resolve an uncertain response without resubmitting the request.',
     },
   },
   'project-knowledge@0.1': {
