@@ -1,5 +1,9 @@
 # Documentation Log
 
+## 2026-12-31
+
+- Mapped [scoped project knowledge](reference/scoped-knowledge.md) to the 0.18.0 catalog. Added executable examples for contributor order, exclusions and missing authorization checks.
+
 ## 2026-12-24
 
 - Version 0.18.0 adds the experimental [agent trial contract](reference/contracts-and-registry.md#agent-trials-and-results), which tests a change to an agent and reports whether the gain is real and lasts.
