@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 (2026-12-31)
+
+- Add the experimental `project-knowledge@0.1` contract for scoped lookup and expansion of evidence cards. Providers can opt into ingestion, supersession, withdrawal and exchange independently. Existing context providers keep their Markdown interface.
+
 ## 0.18.0 (2026-12-24)
 
 - Add the experimental `agent-trial@0.1` contract. It tests a change to an agent on the same cases with and without it, computes a verdict and can report whether the gain lasts in real use.
