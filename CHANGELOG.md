@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0 (2026-12-31)
+
+- Add portable behavior fixtures and the `knowledge-tck` runner for `project-knowledge@0.1`. Compare authorization, evidence, response budgets and read-only behavior with isolated data. The existing 0.1.0 contract and wire suite remain unchanged.
+
 ## 0.19.0 (2026-12-31)
 
 - Add the experimental `project-knowledge@0.1` contract for scoped lookup and expansion of evidence cards. Providers can opt into ingestion, supersession, withdrawal and exchange independently. Existing context providers keep their Markdown interface.
