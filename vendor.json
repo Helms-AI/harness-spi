@@ -20,6 +20,7 @@
     "catalog/src/harness-lifecycle.mts",
     "catalog/src/agent-trial.mts",
     "catalog/src/project-knowledge.mts",
+    "catalog/src/execution-provider.mts",
     "catalog/src/knowledge-behavior.mts",
     "catalog/src/kernel-tck.mts",
     "catalog/src/messaging-v110.mts",
