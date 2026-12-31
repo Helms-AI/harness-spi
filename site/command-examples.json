@@ -1,4 +1,7 @@
 {
+  "node --test test/scoped-knowledge.test.mts": {
+    "harnessPrompt": "Run the scoped knowledge examples from the Harness SPI checkout. Explain which contributors ran after each exclusion and why the consumer withheld a read when the scope resolver or policy guard was missing."
+  },
   "node \"$cli\" validate envelope --kind request \\\n  --contract voice-profile@0.1 --op get-profile \\\n  --json-input '{\"spi\":\"0.2\",\"id\":\"demo-1\",\"contract\":\"voice-profile@0.1\",\"op\":\"get-profile\",\"params\":{}}' \\\n  --json": "Validate a get-profile request for voice-profile@0.1 with SPI 0.2, ID demo-1 and empty parameters. Return JSON without calling a provider.",
   "git clone https://github.com/Helms-AI/harness-spi.git\ncd harness-spi\nnpm run build:catalog": "Clone the Harness SPI repository, enter the checkout and build the local catalog.",
   "bash": "Start a separate session for this example.",
