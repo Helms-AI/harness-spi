@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: "Standard contracts and registry"
-description: "All 19 standard contracts and 82 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
+description: "All 20 standard contracts and 90 operations in this release, with links to schemas, examples, failure behavior and conformance tests."
 status: stable
 tags: [contracts, reference, tck, compatibility, registry]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-31T03:32:00Z"
-stale_after: "2027-06-30T00:00:00Z"
+  at: "2026-12-31T18:31:00Z"
+stale_after: "2027-06-30T18:31:00Z"
 ---
 
 ## Choose a contract
@@ -34,7 +34,30 @@ The [registry](https://harness-spi.helms.ai/registry) contains the definitions s
 | [`@helms-ai/harness-auth@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1) | 1.0.0 | collection | fail-closed | [`capabilities`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/capabilities), [`status`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/status), [`sign-in`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-in), [`refresh`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/refresh), [`sign-out`](https://harness-spi.helms.ai/registry/@helms-ai/harness-auth@1/sign-out) |
 | [`@helms-ai/harness-lifecycle@1`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1) | 1.0.0 | collection | fail-closed | [`inspect`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/inspect), [`install`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/install), [`update`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/update), [`remove`](https://harness-spi.helms.ai/registry/@helms-ai/harness-lifecycle@1/remove) |
 | [`agent-trial@0.1`](https://harness-spi.helms.ai/registry/agent-trial@0.1) | 0.1.0 | singleton | fail-closed | [`list`](https://harness-spi.helms.ai/registry/agent-trial@0.1/list), [`read`](https://harness-spi.helms.ai/registry/agent-trial@0.1/read), [`propose`](https://harness-spi.helms.ai/registry/agent-trial@0.1/propose), [`record`](https://harness-spi.helms.ai/registry/agent-trial@0.1/record), [`conclude`](https://harness-spi.helms.ai/registry/agent-trial@0.1/conclude), [`observe`](https://harness-spi.helms.ai/registry/agent-trial@0.1/observe), [`report`](https://harness-spi.helms.ai/registry/agent-trial@0.1/report) |
+| [`execution-provider@0.1`](https://harness-spi.helms.ai/registry/execution-provider@0.1) | 0.1.0 | singleton | fail-closed | [`capacity`](https://harness-spi.helms.ai/registry/execution-provider@0.1/capacity), [`reserve`](https://harness-spi.helms.ai/registry/execution-provider@0.1/reserve), [`release`](https://harness-spi.helms.ai/registry/execution-provider@0.1/release), [`claim`](https://harness-spi.helms.ai/registry/execution-provider@0.1/claim), [`effect`](https://harness-spi.helms.ai/registry/execution-provider@0.1/effect), [`commit`](https://harness-spi.helms.ai/registry/execution-provider@0.1/commit), [`receipt`](https://harness-spi.helms.ai/registry/execution-provider@0.1/receipt), [`reconcile`](https://harness-spi.helms.ai/registry/execution-provider@0.1/reconcile) |
 | [`project-knowledge@0.1`](https://harness-spi.helms.ai/registry/project-knowledge@0.1) | 0.1.0 | singleton | fail-closed | [`describe`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/describe), [`lookup`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/lookup), [`expand`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/expand), [`ingest`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/ingest), [`supersede`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/supersede), [`withdraw`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/withdraw), [`exchange`](https://harness-spi.helms.ai/registry/project-knowledge@0.1/exchange) |
+
+## Fenced execution
+
+`execution-provider@0.1` (0.1.0, experimental) is an optional singleton. An execution provider implements all eight operations. Hosts may leave it unbound. In that case execution through this contract is unavailable. Existing invocation and messaging channels remain independent. Use an injected, exec or IPC adapter with authenticated peers. Static workspace descriptors cannot authorize work.
+
+### Authority and spending
+
+Resolve each opaque grant in the protected host. Bind the issuer, selected provider, installation, project, account, target, mission, assignment, checkpoint, revision, attempt, run, correlation, expiry and generation to the authenticated caller. Keep further selectors such as organization, repository, checkout, room and permitted operations behind the grant. Recheck these fields, the binding and revocation both before an effect and before returning evidence. Reject missing or substituted values. Never send credentials or private work in a reference.
+
+1. Read `capacity` for one eligible binding. Validate freshness against the host clock. A capacity sample confers no permission.
+2. Use `reserve` before a billable action. The authority owns the ceiling and denomination. One micro-unit equals one millionth of the stated currency unit. Keep a single ledger across all participating workers, runs and retries. Atomically require the proposed maximum to fit within the ceiling minus settled charges and outstanding holds. Deny uncertain metering, missing rates, overflow or unknown maximum cost. Each sink must enforce the remaining hold across cumulative effects.
+3. Use `release` only at a confirmed unstarted or suspended boundary. The host verifies the cursor, exhaustion, exact previous binding and generation, approved replacement and pin. Invalidate the former fence durably before returning the release. A timeout proves nothing about ownership.
+4. `claim` compares the entire single-use release, scope, previous owner, current reservation, deadline, pin and absence of any completed result in one linearizable operation. Advance the fence for exactly one winner. Deny races or changed authority. Every external effect sink must compare the current fence and approval at the point of mutation, including writes already queued when the fence changed. Providers unable to guarantee this must refuse.
+5. `effect` consumes one authorized action reference and unique effect ID under that hold. Couple durable deduplication and the effect atomically or enforce idempotence at the destination. Reusing an effect under another request ID cannot repeat it. `commit` verifies terminal evidence and metered charges independently. Settle once, persist one immutable commitment and reject further effects. Abort an unmetered attempt and preserve its liability until an authoritative settlement.
+
+### Lost acknowledgments
+
+Keep request IDs unique within each scope. Never retry a mutation after losing its reply. Use `reconcile` with the original request ID and reauthorize before resolving any returned record. Unknown or pending states preserve the hold and require investigation. `receipt` reads the existing commitment only. Resolve the issuer and verification key from independent protected trust. Verify the detached signature and SHA-256 commitment over the same canonical bytes binding the full scope, run, owner, fence and exact result. Both parties must agree on the versioned evidence profile before execution. A reference or digest alone cannot authenticate the result. Never start a worker during a read.
+
+### Conformance exercise
+
+Run the channel TCK only against a disposable provider. Use the ordered checks with a fresh ledger, the two approved assignments from the fixtures, one shared limit of 1,000 micro-USD and a maximum hold of 700. A competing request for 301 must fail. The approved synthetic action settles at 500. The sample receipt digest and proof reference are synthetic assertions. Real qualification also needs independent issuer verification, concurrent clients, restart and revocation tests at every sink. A wire test alone cannot prove distributed fencing or real billing enforcement.
 
 ## Scoped project knowledge
 
