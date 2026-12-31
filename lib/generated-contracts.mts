@@ -982,6 +982,156 @@ export interface AgentTrialV01
 
 export type AgentTrialV01ErrorCode = 'INVALID_PARAMS' | 'UNKNOWN_TRIAL' | 'CONFLICT' | 'INCOMPLETE' | 'NOT_PROVEN' | 'PERMISSION_DENIED' | 'UNSUPPORTED_OP' | 'UNAVAILABLE';
 
+// === project-knowledge@0.1 (v0.1.0) ===
+
+export interface KnowledgeContribution {
+  readonly id: string;
+  readonly owner: string;
+  readonly versionRange: string;
+  readonly dependencies: string[];
+  readonly dimensions: string[];
+  readonly kinds: string[];
+  readonly operations: string[];
+  readonly permissions: string[];
+  readonly settingsSchemaRef: string;
+  readonly health: 'healthy' | 'degraded' | 'unavailable';
+  readonly failure: 'omit-optional' | 'deny-required';
+}
+
+export interface KnowledgeDimension {
+  readonly id: string;
+  readonly valueRef: string;
+  readonly mandatory: boolean;
+}
+
+export interface KnowledgeScope {
+  /** Opaque host reference. Resolve against live authority for each operation. */
+  readonly scopeRef: string;
+  readonly bindingId: string;
+  readonly providerId: string;
+  readonly contractVersion: string;
+  readonly purpose: string;
+  readonly permittedSources: string[];
+  readonly revision: string;
+  readonly expiresAt: string;
+  readonly revocationGeneration: number;
+  readonly dimensions: KnowledgeDimension[];
+}
+
+export interface KnowledgeCard {
+  readonly ref: string;
+  readonly kind: string;
+  readonly sourceId: string;
+  readonly owner: string;
+  readonly revision: string;
+  readonly observedAt: string;
+  readonly summary: string;
+  readonly freshness: 'current' | 'drifted' | 'unknown' | 'conflicting';
+  readonly evidenceState: 'observed' | 'proposed' | 'reproduced' | 'verified' | 'reviewed' | 'adopted';
+  readonly evidenceRef?: string;
+}
+
+export interface ProjectKnowledgeV01DescribeParams {
+}
+
+export interface ProjectKnowledgeV01DescribeResult {
+  readonly contributions: KnowledgeContribution[];
+}
+
+export interface ProjectKnowledgeV01LookupParams {
+  readonly scope: KnowledgeScope;
+  /** Token limit for the entire compact serialized operation result, including citations. */
+  readonly maxTokens: number;
+  readonly tokenizer: string;
+  readonly mode: 'read' | 'preview' | 'explain' | 'replay';
+  readonly query: string;
+}
+
+export interface ProjectKnowledgeV01LookupResult {
+  readonly outcome: 'complete' | 'omitted' | 'abstained';
+  readonly cards: KnowledgeCard[];
+}
+
+export interface ProjectKnowledgeV01ExpandParams {
+  readonly scope: KnowledgeScope;
+  /** Token limit for the entire compact serialized operation result, including citations. */
+  readonly maxTokens: number;
+  readonly tokenizer: string;
+  readonly mode: 'read' | 'preview' | 'explain' | 'replay';
+  readonly ref: string;
+}
+
+export interface ProjectKnowledgeV01ExpandResult {
+  readonly outcome: 'complete' | 'omitted' | 'abstained';
+  readonly cards: KnowledgeCard[];
+}
+
+export interface ProjectKnowledgeV01IngestParams {
+  readonly scope: KnowledgeScope;
+  readonly requestId: string;
+  readonly card: KnowledgeCard;
+}
+
+export interface ProjectKnowledgeV01IngestResult {
+  readonly requestId: string;
+  readonly ref: string;
+}
+
+export interface ProjectKnowledgeV01SupersedeParams {
+  readonly scope: KnowledgeScope;
+  readonly requestId: string;
+  readonly ref: string;
+  readonly replacementRef: string;
+}
+
+export interface ProjectKnowledgeV01SupersedeResult {
+  readonly requestId: string;
+  readonly ref: string;
+}
+
+export interface ProjectKnowledgeV01WithdrawParams {
+  readonly scope: KnowledgeScope;
+  readonly requestId: string;
+  readonly ref: string;
+}
+
+export interface ProjectKnowledgeV01WithdrawResult {
+  readonly requestId: string;
+  readonly ref: string;
+}
+
+export interface ProjectKnowledgeV01ExchangeParams {
+  readonly scope: KnowledgeScope;
+  readonly requestId: string;
+  readonly ref: string;
+  readonly destinationRef: string;
+  readonly recipientRef: string;
+}
+
+export interface ProjectKnowledgeV01ExchangeResult {
+  readonly requestId: string;
+  readonly exchangeRef: string;
+  readonly expiresAt: string;
+}
+
+export interface ProjectKnowledgeV01
+  extends SpiContractDef<
+    'project-knowledge@0.1',
+    'singleton',
+    {
+      describe: SpiOperationDef<ProjectKnowledgeV01DescribeParams, ProjectKnowledgeV01DescribeResult>;
+      lookup: SpiOperationDef<ProjectKnowledgeV01LookupParams, ProjectKnowledgeV01LookupResult>;
+      expand: SpiOperationDef<ProjectKnowledgeV01ExpandParams, ProjectKnowledgeV01ExpandResult>;
+      ingest: SpiOperationDef<ProjectKnowledgeV01IngestParams, ProjectKnowledgeV01IngestResult>;
+      supersede: SpiOperationDef<ProjectKnowledgeV01SupersedeParams, ProjectKnowledgeV01SupersedeResult>;
+      withdraw: SpiOperationDef<ProjectKnowledgeV01WithdrawParams, ProjectKnowledgeV01WithdrawResult>;
+      exchange: SpiOperationDef<ProjectKnowledgeV01ExchangeParams, ProjectKnowledgeV01ExchangeResult>;
+    },
+    Record<string, Record<string, unknown>>
+  > {}
+
+export type ProjectKnowledgeV01ErrorCode = 'INVALID_PARAMS' | 'PERMISSION_DENIED' | 'UNAVAILABLE' | 'UNSUPPORTED_OP' | 'CONFLICT';
+
 // === harness-discovery@1 (v1.0.0) ===
 
 /** Detected AI coding harness inventory record. */
@@ -2132,6 +2282,7 @@ export interface GeneratedSpiContractRegistry {
   '@helms-ai/harness-auth@1': HelmsAiHarnessAuthV1;
   '@helms-ai/harness-lifecycle@1': HelmsAiHarnessLifecycleV1;
   'agent-trial@0.1': AgentTrialV01;
+  'project-knowledge@0.1': ProjectKnowledgeV01;
   'harness-discovery@1': HarnessDiscoveryV1;
   'policy-guard@1': PolicyGuardV1;
   'harness-catalog@1': HarnessCatalogV1;
