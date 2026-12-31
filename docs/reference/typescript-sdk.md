@@ -6,8 +6,8 @@ status: stable
 tags: [reference, typescript, sdk, developer, middleware, provider, generics]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-17T16:35:00Z"
-stale_after: "2027-06-17T16:35:00Z"
+  at: "2026-12-31T03:55:00Z"
+stale_after: "2027-06-30T00:00:00Z"
 ---
 
 The examples use Node.js 22.18 or later and `.mts` files in the source checkout root. The runtime and client use the standard library. See [the quickstart](../getting-started/quickstart.md) for local registrations and the [consumer walkthrough](../workflows/consumer.md) for a first typed call.
@@ -19,6 +19,7 @@ The examples use Node.js 22.18 or later and `.mts` files in the source checkout 
 | `lib/client.mts` | `HarnessSpiClient<TRegistry>`, its builder and re-exported runtime classes |
 | `lib/types.mts` | `SpiContractDef`, `SpiOperationDef`, `SpiContractRegistry`, invocation outcomes and wire types |
 | `lib/generated-contracts.mts` | Generated built-in contract, operation, model and event types |
+| `lib/knowledge-tck.mts` | [Compare scoped knowledge providers](scoped-knowledge.md#compare-provider-behavior) with `runKnowledgeConformance` and a disposable `KnowledgeFactory` |
 | `lib/messaging.mts` | [Session messaging](#session-messaging) through `MessagingPort`, also exported from `lib/client.mts` |
 | `lib/ports.mts` | `SingletonPort`, `CollectionPort` and `PipelinePort` over a `SpiContractInvoker` |
 | `lib/provider-base.mts` | `defineProvider`, `isDirectEntrypoint`, operation handlers, provider classes and structured errors |

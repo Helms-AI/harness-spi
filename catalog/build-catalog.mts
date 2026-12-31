@@ -16,6 +16,7 @@ import { rulebookV010, rulebookTckV010 } from './src/rulebook-v010.mts';
 import type { ContractSpecification, TckSuite } from '../lib/types.mts';
 import { PATTERNS } from './src/patterns.mts';
 import { SCHEMAS } from './src/schemas.mts';
+import { KNOWLEDGE_BEHAVIOR, KNOWLEDGE_BEHAVIOR_PATH } from './src/knowledge-behavior.mts';
 import { KERNEL_TCK } from './src/kernel-tck.mts';
 import { TCK_SUITES } from './src/tck.mts';
 import { TEMPLATES } from './src/templates.mts';
@@ -417,6 +418,14 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
     });
   }
   writeArtifact('/v0.1/tck/index.json', { spiVersion: SPI_VERSION, count: tckIndex.length, items: tckIndex });
+  const behavior = writeArtifact(KNOWLEDGE_BEHAVIOR_PATH, KNOWLEDGE_BEHAVIOR);
+  searchDocs.push({
+    chunkId: 'tck:knowledge-behavior:1.0.0', kind: 'tck', id: 'knowledge-behavior-1.0.0',
+    title: 'Project knowledge behavior tests', summary: KNOWLEDGE_BEHAVIOR.summary,
+    url: behavior.path, estimatedTokens: behavior.estimatedTokens,
+    facets: { kind: 'tck', contract: KNOWLEDGE_BEHAVIOR.contract, tags: ['knowledge', 'conformance'] },
+    tokens: tokenize(KNOWLEDGE_BEHAVIOR.summary),
+  });
   const kernelTckMeta = writeArtifact('/v0.1/tck/kernel-tck.json', KERNEL_TCK);
   searchDocs.push({
     chunkId: 'tck:kernel',
@@ -566,6 +575,7 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
         },
       },
       '/v0.1/tck/{contract}.tck.json': { get: { summary: 'Retrieve contract TCK conformance test vectors' } },
+      [KNOWLEDGE_BEHAVIOR_PATH]: { get: { summary: KNOWLEDGE_BEHAVIOR.summary } },
       '/v0.1/tck/kernel-tck.json': { get: { summary: 'Retrieve portable Smithy-style golden kernel conformance fixtures' } },
     },
   });
@@ -637,6 +647,7 @@ export function buildCatalog(outDir: string = OUT): BuildCatalogResult {
       patterns: '/v0.1/patterns/index.json',
       tck: '/v0.1/tck/index.json',
       kernelTck: '/v0.1/tck/kernel-tck.json',
+      knowledgeBehaviorTck: KNOWLEDGE_BEHAVIOR_PATH,
       templates: '/v0.1/templates/index.json',
     },
     capabilities: {
