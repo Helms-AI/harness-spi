@@ -652,6 +652,7 @@ async function handleApiRoute(request: Request, env: WorkerEnv, url: URL): Promi
         patterns: '/v0.1/patterns/index.json',
         tck: '/v0.1/tck/index.json',
         kernelTck: '/v0.1/tck/kernel-tck.json',
+        knowledgeBehaviorTck: '/v0.1/tck/project-knowledge/1.0.0/behavior.json',
         templates: '/v0.1/templates/index.json',
         publish: '/api/v0.1/publish',
         federate: '/api/v0.1/federate',
