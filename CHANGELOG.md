@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 (2026-12-31)
+
+- Add the optional experimental `execution-provider@0.1` contract, typed bindings and a conformance suite for scoped capacity, fenced execution, shared cost holds and authenticated receipts. Existing providers keep their current contracts.
+
 ## 0.20.0 (2026-12-31)
 
 - Add portable behavior fixtures and the `knowledge-tck` runner for `project-knowledge@0.1`. Compare authorization, evidence, response budgets and read-only behavior with isolated data. The existing 0.1.0 contract and wire suite remain unchanged.
