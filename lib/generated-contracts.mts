@@ -1132,6 +1132,186 @@ export interface ProjectKnowledgeV01
 
 export type ProjectKnowledgeV01ErrorCode = 'INVALID_PARAMS' | 'PERMISSION_DENIED' | 'UNAVAILABLE' | 'UNSUPPORTED_OP' | 'CONFLICT';
 
+// === execution-provider@0.1 (v0.1.0) ===
+
+export interface ExecutionScope {
+  readonly grantRef: string;
+  readonly generation: number;
+  readonly issuerId: string;
+  readonly providerId: string;
+  readonly installationId: string;
+  readonly projectId: string;
+  readonly accountId: string;
+  readonly targetId: string;
+  readonly missionId: string;
+  readonly assignmentId: string;
+  readonly checkpointId: string;
+  readonly revision: string;
+  readonly runId: string;
+  readonly correlationId: string;
+  readonly attempt: number;
+  readonly expiresAt: string;
+  readonly budgetId: string;
+  readonly currency: string;
+}
+
+export interface ExecutionOwner {
+  readonly ownerId: string;
+  readonly bindingId: string;
+  readonly fence: number;
+}
+
+export interface ExecutionRelease {
+  readonly previous: ExecutionOwner;
+  readonly destinationId: string;
+  readonly bindingId: string;
+  readonly pinRef: string;
+  readonly cursorRef: string;
+  readonly releaseId: string;
+  readonly releaseGeneration: number;
+}
+
+export interface ExecutionCommitment {
+  readonly issuerId: string;
+  readonly owner: ExecutionOwner;
+  readonly receiptRef: string;
+  readonly messageSha256: string;
+  readonly signatureRef: string;
+  readonly chargeMicros: number;
+}
+
+export interface ExecutionProviderV01CapacityParams {
+  readonly scope: ExecutionScope;
+  readonly bindingId: string;
+}
+
+export interface ExecutionProviderV01CapacityResult {
+  readonly bindingId: string;
+  readonly availableSlots: number;
+  readonly observedAt: string;
+  readonly expiresAt: string;
+  readonly ceilingMicros: number;
+  readonly reservedMicros: number;
+  readonly spentMicros: number;
+}
+
+export interface ExecutionProviderV01ReserveParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+  readonly owner: ExecutionOwner;
+  readonly maximumMicros: number;
+}
+
+export interface ExecutionProviderV01ReserveResult {
+  readonly requestId: string;
+  readonly reservationId: string;
+  readonly maximumMicros: number;
+  readonly ceilingMicros: number;
+  readonly reservedMicros: number;
+  readonly spentMicros: number;
+}
+
+export interface ExecutionProviderV01ReleaseParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+  readonly previous: ExecutionOwner;
+  readonly destinationId: string;
+  readonly bindingId: string;
+  readonly pinRef: string;
+  readonly cursorRef: string;
+  readonly reservationId: string;
+}
+
+export interface ExecutionProviderV01ReleaseResult {
+  readonly requestId: string;
+  readonly release: ExecutionRelease;
+}
+
+export interface ExecutionProviderV01ClaimParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+  readonly reservationId: string;
+  readonly release: ExecutionRelease;
+}
+
+export interface ExecutionProviderV01ClaimResult {
+  readonly requestId: string;
+  readonly owner: ExecutionOwner;
+}
+
+export interface ExecutionProviderV01EffectParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+  readonly owner: ExecutionOwner;
+  readonly reservationId: string;
+  readonly actionRef: string;
+  readonly effectId: string;
+}
+
+export interface ExecutionProviderV01EffectResult {
+  readonly requestId: string;
+  readonly effectId: string;
+  readonly owner: ExecutionOwner;
+}
+
+export interface ExecutionProviderV01CommitParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+  readonly owner: ExecutionOwner;
+  readonly reservationId: string;
+  readonly evidenceRef: string;
+}
+
+export interface ExecutionProviderV01CommitResult {
+  readonly requestId: string;
+  readonly commitment: ExecutionCommitment;
+  readonly ceilingMicros: number;
+  readonly reservedMicros: number;
+  readonly spentMicros: number;
+}
+
+export interface ExecutionProviderV01ReceiptParams {
+  readonly scope: ExecutionScope;
+  readonly owner: ExecutionOwner;
+}
+
+export interface ExecutionProviderV01ReceiptResult {
+  readonly commitment: ExecutionCommitment;
+}
+
+export interface ExecutionProviderV01ReconcileParams {
+  readonly scope: ExecutionScope;
+  readonly requestId: string;
+}
+
+export interface ExecutionProviderV01ReconcileResult {
+  readonly requestId: string;
+  readonly state: 'unknown' | 'pending' | 'applied' | 'denied';
+  readonly recordRef: string;
+  readonly ceilingMicros: number;
+  readonly reservedMicros: number;
+  readonly spentMicros: number;
+}
+
+export interface ExecutionProviderV01
+  extends SpiContractDef<
+    'execution-provider@0.1',
+    'singleton',
+    {
+      capacity: SpiOperationDef<ExecutionProviderV01CapacityParams, ExecutionProviderV01CapacityResult>;
+      reserve: SpiOperationDef<ExecutionProviderV01ReserveParams, ExecutionProviderV01ReserveResult>;
+      release: SpiOperationDef<ExecutionProviderV01ReleaseParams, ExecutionProviderV01ReleaseResult>;
+      claim: SpiOperationDef<ExecutionProviderV01ClaimParams, ExecutionProviderV01ClaimResult>;
+      effect: SpiOperationDef<ExecutionProviderV01EffectParams, ExecutionProviderV01EffectResult>;
+      commit: SpiOperationDef<ExecutionProviderV01CommitParams, ExecutionProviderV01CommitResult>;
+      receipt: SpiOperationDef<ExecutionProviderV01ReceiptParams, ExecutionProviderV01ReceiptResult>;
+      reconcile: SpiOperationDef<ExecutionProviderV01ReconcileParams, ExecutionProviderV01ReconcileResult>;
+    },
+    Record<string, Record<string, unknown>>
+  > {}
+
+export type ExecutionProviderV01ErrorCode = 'INVALID_PARAMS' | 'PERMISSION_DENIED' | 'CONFLICT' | 'UNAVAILABLE' | 'UNSUPPORTED_OP';
+
 // === harness-discovery@1 (v1.0.0) ===
 
 /** Detected AI coding harness inventory record. */
@@ -2283,6 +2463,7 @@ export interface GeneratedSpiContractRegistry {
   '@helms-ai/harness-lifecycle@1': HelmsAiHarnessLifecycleV1;
   'agent-trial@0.1': AgentTrialV01;
   'project-knowledge@0.1': ProjectKnowledgeV01;
+  'execution-provider@0.1': ExecutionProviderV01;
   'harness-discovery@1': HarnessDiscoveryV1;
   'policy-guard@1': PolicyGuardV1;
   'harness-catalog@1': HarnessCatalogV1;
