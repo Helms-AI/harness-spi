@@ -29,6 +29,10 @@ test('the package installs and runs from node_modules', t => {
   npm(project, 'install', '--no-audit', '--no-fund', path.join(dir, `helms-ai-harness-spi-${pkg.version}.tgz`));
 
   const run = (command: string, ...args: readonly string[]): string => execFileSync(command, args, { cwd: project, env, encoding: 'utf8', timeout: 30_000 });
+  const knowledge = run(process.execPath, '--input-type=module', '-e',
+    "import { KNOWLEDGE_BEHAVIOR, runKnowledgeConformance } from '@helms-ai/harness-spi/knowledge-tck'; " +
+    "console.log(KNOWLEDGE_BEHAVIOR.version, typeof runKnowledgeConformance);");
+  assert.equal(knowledge.trim(), '1.0.0 function');
   assert.match(run('node_modules/.bin/harness-spi', '--help'), /harness-spi invoke /);
   const installed = path.join(project, 'node_modules/@helms-ai/harness-spi');
   const files = fs.readdirSync(installed, { recursive: true, encoding: 'utf8' });
