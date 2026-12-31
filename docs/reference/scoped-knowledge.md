@@ -6,11 +6,11 @@ status: draft
 tags: [context, authorization, resolution, provenance, compatibility]
 generated:
   by: "process:harness-spi-guides"
-  at: "2026-12-31T03:32:00Z"
+  at: "2026-12-31T03:55:00Z"
 stale_after: "2027-06-30T00:00:00Z"
 ---
 
-Harness SPI 0.19.0 adds [`project-knowledge@0.1`](https://harness-spi.helms.ai/registry/project-knowledge@0.1), an experimental channel at revision 0.1.0 on SPI 0.2. It lets a host ask one selected provider for a bounded set of cited findings. The host remains responsible for deciding **who may read which source at which revision**. Installing a provider grants no access.
+Harness SPI 0.19.0 introduced [`project-knowledge@0.1`](https://harness-spi.helms.ai/registry/project-knowledge@0.1), an experimental channel at revision 0.1.0 on SPI 0.2. It lets a host ask one selected provider for a bounded set of cited findings. The host remains responsible for deciding **who may read which source at which revision**. Installing a provider grants no access.
 
 ## Select and configure a provider
 
@@ -57,6 +57,32 @@ A read-only provider needs only `describe`, `lookup` and `expand`. Require expli
 Keep `context-provider@1` at revision 1.0.0 for optional Markdown. A trusted adapter can render already authorized cards. Omit optional context if no compatible provider exists. A failed protected read must never fall back to a Markdown contributor. Existing bindings, operations and defaults remain unchanged.
 
 The [registry examples](https://harness-spi.helms.ai/registry/project-knowledge@0.1/lookup) and TCK use a synthetic manual at revision `r1`, the sample provider, a disposable `grant-a` for reads at generation 3, a separate purpose and grant for each change (such as `grant-ingest`) and a test tokenizer that counts UTF-8 bytes. No live grant is embedded. The suite checks both successful and denied requests, including a stale generation on expansion. Run `node --test test/project-knowledge.test.mts` from the repository root to exercise the generated types, schemas and read-only and full-featured fixture profiles. Passing this suite checks the wire behavior. Hosts must also test their live policy and revocation integration.
+
+## Compare provider behavior
+
+Harness SPI 0.20.0 adds [behavior fixtures 1.0.0](https://harness-spi.helms.ai/v0.1/tck/project-knowledge/1.0.0/behavior.json) for the experimental 0.1.0 contract. The discovery document lists them under `endpoints.knowledgeBehaviorTck`. This separate artifact leaves the original contract and wire suite intact. A provider author can use the JSON directly in another language.
+
+Start with `node --test test/knowledge-conformance.test.mts` from the source checkout. It runs the same 37 cases and 43 read attempts against two disposable implementations. An index orders decisions by evidence and a journal prefers recent observations. The suite accepts either order when the cards match exactly. It also runs deliberately faulty adapters to verify that unauthorized reads, fallback calls, omitted evidence, truncated cards, hidden records and state changes are detected.
+
+### Connect an isolated adapter
+
+Use the [TypeScript SDK](typescript-sdk.md) module `lib/knowledge-tck.mts` or the installed package entry point `@helms-ai/harness-spi/knowledge-tck`. Pass a `KnowledgeFactory` to `runKnowledgeConformance`. Run it once per implementation. The runner does no provider discovery and never needs real credentials.
+
+1. Build an isolated subject for each fixture. Use the supplied clock, exact grant, installed stages and provider selection. Seed records from `fixture.records`, keeping the repeated `privateBody` text in private storage. The sample grant includes account and custom residency dimensions.
+2. Implement `invoke(request, probe)` on the host and provider together. Authorize the request before dispatch. Record every actual provider call through `probe.dispatch(providerId)`, including attempted fallbacks. Honor `probe.signal` before dispatch and after the callback. The runner simulates cancellation before a call and a deadline exactly at dispatch, without relying on network timing.
+3. Return a `KnowledgeReply` with the complete operation result, the error code or a host cancellation. Cancellation is a local outcome. Keep it distinct from the wire error `TIMEOUT`. Validate raw envelopes before adapting them. Never silently discard unexpected payload fields during a test.
+4. Implement `snapshot()` using independent observations of learning, host command and publication counts, plus a deterministic representation of persistent state. Include ranking weights and access times if the provider stores them. A repeated preview, explanation or replay uses the same instance. A new case starts with a fresh seed.
+5. Check `report.ok` and inspect the case ID, attempt and reason on failure. The runner reports no private payloads. Its independent five-second watchdog can be changed through `attemptTimeoutMs`. A hung adapter fails the test even for an expected provider timeout.
+
+| Scenario | Required observation |
+| --- | --- |
+| Missing binding or unexpected fallback | Return `UNAVAILABLE` without sending a query to a substitute. |
+| Incompatible installed revision | Return `SCHEMA_MISMATCH` before delivery. |
+| Missing mandatory stage, unknown dimension, expired grant, changed account or residency, revocation, stale revision or forged reference | Return `PERMISSION_DENIED` without dispatch on both lookup and expansion. |
+| Exact and one-byte-short budgets | Count every UTF-8 byte in the compact result, including unescaped Unicode and citations. Return the entire matching card or omit it. |
+| No match, unknown freshness and conflicting evidence | Abstain with an empty result for an unrelated query. Preserve the evidence and freshness of each matching observation. |
+
+The runner trusts the adapter's observations. Keep these tests isolated from private stores and use independent integration tests for production authorization, transport deadlines and cleanup.
 
 ## Reproduce the 0.18.0 boundary
 
